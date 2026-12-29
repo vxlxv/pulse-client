@@ -1,0 +1,61 @@
+package dev.pulse.client.modules.social;
+
+import dev.pulse.client.module.Category;
+import dev.pulse.client.module.Module;
+import dev.pulse.client.render.Colors;
+import dev.pulse.client.render.Theme;
+import dev.pulse.client.setting.BooleanSetting;
+import dev.pulse.client.setting.NumberSetting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.GlStateManager;
+
+/** Changes applied by GuiPlayerTabOverlayMixin. */
+public final class TabListModule extends Module {
+    private static final float PING_SCALE = 0.65f;
+    private static TabListModule instance;
+
+    private final BooleanSetting numericPing = add(new BooleanSetting("numericPing", "Ping in numbers", "Show milliseconds instead of bars", true));
+    private final BooleanSetting friends = add(new BooleanSetting("friends", "Highlight friends", "Mark friends with a star", true));
+    private final BooleanSetting count = add(new BooleanSetting("count", "Player count", "Show how many players are listed", true));
+    private final NumberSetting rows = add(new NumberSetting("rows", "Rows per column", "", 20, 10, 40, 1));
+    private final NumberSetting limit = add(new NumberSetting("limit", "Maximum players", "Vanilla stops at 80", 80, 20, 200, 10));
+
+    public TabListModule() {
+        super("tab_list", "Tab List Enhancements", "Numeric ping, highlighted friends and more players in the tab list", Category.SOCIAL, "table-2");
+        instance = this;
+    }
+
+    @Override public String[] keywords() { return new String[] {"players", "ping"}; }
+
+    private static TabListModule active() { return instance != null && instance.isEnabled() ? instance : null; }
+
+    public static int rows() { return active() == null ? 20 : instance.rows.asInt(); }
+    public static int limit() { return active() == null ? 80 : instance.limit.asInt(); }
+
+    public static String decorate(String shown, String name) {
+        return active() != null && instance.friends.on() && name != null && SocialModules.friends().contains(name) ? "\u00a7b\u2605 \u00a7r" + shown : shown;
+    }
+
+    /** Draws the ping right-aligned in the space vanilla reserves for the bars. Returns false to let vanilla draw. */
+    public static boolean drawPing(int right, int y, int ping) {
+        if (active() == null || !instance.numericPing.on()) return false;
+        int color = ping <= 0 ? Theme.TEXT_FAINT : ping < 80 ? Theme.SUCCESS : ping < 180 ? Theme.WARNING : Theme.DANGER;
+        FontRenderer font = Minecraft.getMinecraft().fontRendererObj;
+        String text = ping <= 0 ? "?" : String.valueOf(Math.min(ping, 9999));
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(right - 1, y + 1.5f, 0);
+        GlStateManager.scale(PING_SCALE, PING_SCALE, 1);
+        font.drawStringWithShadow(text, -font.getStringWidth(text), 0, color);
+        GlStateManager.popMatrix();
+        return true;
+    }
+
+    public static void drawCount(int screenWidth) {
+        if (active() == null || !instance.count.on()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        int players = mc.thePlayer.sendQueue.getPlayerInfoMap().size();
+        String text = players + (players == 1 ? " player" : " players");
+        mc.fontRendererObj.drawStringWithShadow(text, (screenWidth - mc.fontRendererObj.getStringWidth(text)) / 2f, 0, Colors.withAlpha(Theme.TEXT_MUTED, 0xFF));
+    }
+}

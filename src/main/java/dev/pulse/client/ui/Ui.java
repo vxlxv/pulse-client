@@ -57,9 +57,9 @@ public final class Ui {
     private boolean insidePopup;
     private String tooltip;
 
-    // --- frame lifecycle, driven by PulseScreen ---
+    // --- frame lifecycle, driven by PulseScreen or by an overlay on a vanilla screen ---
 
-    void begin(float mouseX, float mouseY, float delta, boolean down) {
+    public void begin(float mouseX, float mouseY, float delta, boolean down) {
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         this.delta = delta;
@@ -69,7 +69,7 @@ public final class Ui {
         clipStack.clear();
     }
 
-    void end(float canvasW, float canvasH) {
+    public void end(float canvasW, float canvasH) {
         if (popup != null) {
             insidePopup = true;
             popup.run();
@@ -90,7 +90,7 @@ public final class Ui {
 
     private boolean focusClaimed;
 
-    void mousePressed(int button) {
+    public void mousePressed(int button) {
         if (capturing != null) {
             if (button > 1) capturing.set(button - 100);
             capturing = null;
@@ -100,12 +100,12 @@ public final class Ui {
         if (button == 1) rightPressed = true;
     }
 
-    void mouseReleased(int button) { if (button == 0) released = true; }
+    public void mouseReleased(int button) { if (button == 0) released = true; }
 
     void scrolled(float amount) { wheel += amount; }
 
     /** Returns true when the key was consumed and must not close the screen. */
-    boolean keyTyped(char character, int code) {
+    public boolean keyTyped(char character, int code) {
         if (capturing != null) {
             if (code == Keyboard.KEY_BACK || code == Keyboard.KEY_DELETE) capturing.unbind();
             else if (code != Keyboard.KEY_ESCAPE) capturing.set(code);
@@ -167,6 +167,8 @@ public final class Ui {
 
     public void tooltip(String text) { if (!text.isEmpty()) tooltip = text; }
 
+    public boolean hasFocus() { return focused != null; }
+    public void clearFocus() { focused = null; }
     public boolean isFocused(String id) { return id.equals(focused); }
     public void focus(String id) { focused = id; caret = Integer.MAX_VALUE; }
 

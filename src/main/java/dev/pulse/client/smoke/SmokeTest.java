@@ -16,7 +16,12 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.scoreboard.IScoreObjectiveCriteria;
+import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.client.gui.GuiChat;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
@@ -128,6 +133,14 @@ public final class SmokeTest {
             for (Module module : PulseClient.modules().all()) module.setEnabled(true);
         });
         shot("13-everything-on");
+        step(6, () -> {
+            mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7a[VIP] Steve\u00a7f: trading 3 diamonds, meet me at 192.168.0.12"));
+            mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7eThe game starts in \u00a7c5\u00a7e seconds!"));
+            mc.thePlayer.addChatMessage(new ChatComponentText(mc.getSession().getUsername() + " whispers to you: hello"));
+            mc.displayGuiScreen(new GuiChat());
+        });
+        shot("14-chat");
+        step(2, () -> mc.displayGuiScreen(null));
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
             JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
@@ -157,6 +170,12 @@ public final class SmokeTest {
             player.inventory.mainInventory[12] = new ItemStack(Items.arrow, 47);
             player.inventory.mainInventory[20] = new ItemStack(Items.golden_apple, 6);
             player.inventory.mainInventory[25] = new ItemStack(Items.ender_pearl, 16);
+            Scoreboard scoreboard = server.worldServers[0].getScoreboard();
+            ScoreObjective objective = scoreboard.addScoreObjective("smoke", IScoreObjectiveCriteria.DUMMY);
+            objective.setDisplayName("\u00a7e\u00a7lBED WARS");
+            String[] lines = {"\u00a7ewww.example.net", "\u00a7fKills: \u00a7a4", "\u00a7fMap: \u00a7aLighthouse", "\u00a77" + mc.getSession().getUsername()};
+            for (int i = 0; i < lines.length; i++) scoreboard.getValueFromObjective(lines[i], objective).setScorePoints(i + 1);
+            scoreboard.setObjectiveInDisplaySlot(1, objective);
             player.addPotionEffect(new PotionEffect(Potion.moveSpeed.id, 6000, 1));
             player.addPotionEffect(new PotionEffect(Potion.damageBoost.id, 2400, 0));
         });
