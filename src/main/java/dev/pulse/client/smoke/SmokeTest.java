@@ -4,13 +4,17 @@ import com.google.gson.JsonObject;
 import dev.pulse.client.PulseClient;
 import dev.pulse.client.config.JsonFiles;
 import dev.pulse.client.hud.HudModule;
+import dev.pulse.client.module.Category;
 import dev.pulse.client.module.Module;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
 import dev.pulse.client.ui.screen.PulseMenuScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiChat;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -20,9 +24,9 @@ import net.minecraft.scoreboard.IScoreObjectiveCriteria;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -36,6 +40,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Drives the real client when started with -Dpulse.smoke=true: opens every screen, joins a flat world, cycles every
@@ -141,6 +146,7 @@ public final class SmokeTest {
         });
         shot("14-chat");
         step(2, () -> mc.displayGuiScreen(null));
+        planVisuals();
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
             JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
@@ -156,6 +162,48 @@ public final class SmokeTest {
             for (Module module : PulseClient.modules().all()) check(module.isEnabled(), module.id() + " was not restored");
         });
         step(0, this::finish);
+    }
+
+    /** The same dark, rainy scene without and with the visual modules. */
+    private void planVisuals() {
+        String[] shown = {"hitboxes", "crosshair", "dynamic_lights"};
+        step(60, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(false);
+            mc.thePlayer.inventory.currentItem = 2;
+            onServer(player -> {
+                World world = player.worldObj;
+                world.setWorldTime(18000);
+                world.getWorldInfo().setRaining(true);
+                world.getWorldInfo().setRainTime(6000);
+                player.inventory.mainInventory[2] = new ItemStack(Blocks.torch);
+                player.playerNetServerHandler.setPlayerLocation(player.posX, player.posY, player.posZ, 0, 15);
+                for (int i = 0; i < 3; i++) {
+                    EntityPig pig = new EntityPig(world);
+                    pig.setPosition(player.posX - 2 + i * 2, player.posY, player.posZ + 5);
+                    world.spawnEntityInWorld(pig);
+                }
+            });
+        });
+        shot("20-visual-off");
+        step(30, () -> {
+            for (String id : shown) PulseClient.modules().get(id).setEnabled(true);
+        });
+        shot("21-dynamic-light-hitboxes");
+        step(40, () -> {
+            for (Module module : PulseClient.modules().all()) if (module.category() == Category.VISUAL) module.setEnabled(true);
+        });
+        shot("22-visual-on");
+        step(20, () -> PulseClient.modules().get("zoom").onBindPressed());
+        shot("23-zoom");
+        step(20, () -> {
+            PulseClient.modules().get("zoom").onBindReleased();
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+    }
+
+    private void onServer(Consumer<EntityPlayerMP> action) {
+        MinecraftServer server = mc.getIntegratedServer();
+        server.addScheduledTask(() -> action.accept(server.getConfigurationManager().getPlayerByUUID(mc.thePlayer.getUniqueID())));
     }
 
     /** Gives armour, items and effects, so that HUD elements have live data. */

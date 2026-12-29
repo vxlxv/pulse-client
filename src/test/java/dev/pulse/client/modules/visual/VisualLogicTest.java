@@ -1,0 +1,55 @@
+package dev.pulse.client.modules.visual;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class VisualLogicTest {
+    @Test void zoomEasesTheSameAtAnyFrameRate() {
+        ZoomState slow = new ZoomState();
+        ZoomState fast = new ZoomState();
+        slow.start(4);
+        fast.start(4);
+        for (int i = 0; i < 3; i++) slow.update(1 / 30.0, 16);
+        for (int i = 0; i < 24; i++) fast.update(1 / 240.0, 16);
+        assertEquals(slow.value(), fast.value(), 1e-6);
+        assertTrue(slow.value() > 2 && slow.value() < 4);
+        slow.stop();
+        for (int i = 0; i < 60; i++) slow.update(1 / 30.0, 16);
+        assertEquals(1, slow.value());
+    }
+
+    @Test void wheelStaysInRange() {
+        ZoomState state = new ZoomState();
+        state.start(4);
+        for (int i = 0; i < 50; i++) state.scroll(1);
+        state.update(1, 0);
+        assertEquals(ZoomState.MAX, state.value());
+        for (int i = 0; i < 50; i++) state.scroll(-1);
+        state.update(1, 0);
+        assertEquals(1.1, state.value(), 1e-9);
+    }
+
+    @Test void lightFallsOffAndKeepsSkyLight() {
+        LightField field = new LightField(new LightField.Source[] {new LightField.Source(0.5, 0.5, 0.5, 14)}, 8);
+        assertEquals(14, field.levelAt(0, 0, 0), 1e-9);
+        assertEquals(7, field.levelAt(4, 0, 0), 1e-9);
+        assertEquals(0, field.levelAt(8, 0, 0), 1e-9);
+        assertEquals(15 << 20 | 112, field.raise(15 << 20 | 2 << 4, 4, 0, 0));
+        assertEquals(12 << 4, field.raise(12 << 4, 4, 0, 0));
+    }
+
+    @Test void densityLetsTheRightShareThrough() {
+        for (int percent : new int[] {0, 5, 50, 100}) {
+            DensityGate gate = new DensityGate();
+            int passed = 0;
+            for (int i = 0; i < 1000; i++) if (gate.pass(percent)) passed++;
+            assertEquals(percent * 10, passed);
+        }
+    }
+
+    @Test void brightens() {
+        assertEquals(0xFF000000, Fullbright.brighten(0xFF000000, 0));
+        assertEquals(0xFFFFFFFF, Fullbright.brighten(0xFF102030, 1));
+    }
+}

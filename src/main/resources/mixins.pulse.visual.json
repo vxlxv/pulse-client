@@ -3,5 +3,13 @@
   "refmap": "mixins.pulse.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "minVersion": "0.7",
-  "client": []
+  "client": [
+    "ChunkCacheMixin",
+    "EffectRendererMixin",
+    "EntityRendererMixin",
+    "GuiIngameMixin",
+    "ItemRendererMixin",
+    "RenderGlobalMixin",
+    "WorldMixin"
+  ]
 }

@@ -6,5 +6,16 @@ public final class VisualModules {
     private VisualModules() { }
 
     public static void register(ModuleManager modules) {
+        modules.register(new Hitboxes());
+        modules.register(new Crosshair());
+        modules.register(new Zoom());
+        modules.register(new DynamicLights());
+        modules.register(new Fullbright());
+        modules.register(new ParticleControl());
+        modules.register(new WeatherVisuals());
+        modules.register(new LowFire());
+        modules.register(new PumpkinOverlay());
+        modules.register(new ReducedNausea());
+        modules.register(new DamageTilt());
     }
 }

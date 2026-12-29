@@ -22,10 +22,15 @@ public abstract class Module extends SettingGroup {
 
     /** @param icon Lucide icon name, e.g. "crosshair" */
     protected Module(String id, String name, String description, Category category, String icon) {
+        this(id, name, description, category, icon, KeySetting.NONE);
+    }
+
+    /** @param defaultKey LWJGL key code this module is bound to out of the box */
+    protected Module(String id, String name, String description, Category category, String icon, int defaultKey) {
         super(id, name, description);
         this.category = category;
         this.icon = icon;
-        this.bind = add(new KeySetting("bind", "Keybind", "Key that triggers this module", KeySetting.NONE));
+        this.bind = add(new KeySetting("bind", "Keybind", "Key that triggers this module", defaultKey));
     }
 
     public final Category category() { return category; }
