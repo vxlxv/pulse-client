@@ -181,3 +181,18 @@ tasks.register<JavaExec>("playRelease") {
         (findProperty("pulse.mods") as String?)?.split(";")?.map { file(it) }?.forEach { it.copyTo(mods.resolve(it.name)) }
     }
 }
+
+tasks.register<Sync>("releaseDir") {
+    group = "pulse"
+    description = "Collects the release JAR and its documents in release/."
+    dependsOn("test")
+    from(remapJar)
+    from("CHANGELOG.md", "docs/INSTALL.md", "docs/FEATURES.md", "docs/DEPENDENCIES.md")
+    from("src/main/resources/assets/pulse/licenses") { into("licenses") }
+    from({ zipTree(remapJar.archiveFile) }) {
+        include("LICENSE.txt")
+        rename { "Mixin-MIT.txt" }
+        into("licenses")
+    }
+    into("release/pulse-client-${project.version}")
+}

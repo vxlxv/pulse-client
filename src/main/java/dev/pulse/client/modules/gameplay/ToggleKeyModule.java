@@ -22,7 +22,7 @@ abstract class ToggleKeyModule extends TextHudModule {
     private boolean active;
 
     ToggleKeyModule(String id, String name, String description, String icon, String label, double offsetY) {
-        super(id, name, description, Category.MOVEMENT, icon, 0, 1, 2, offsetY);
+        super(id, name, description, Category.MOVEMENT, icon, 0, 0, 120, offsetY);
         this.label = label;
     }
 

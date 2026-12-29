@@ -156,6 +156,7 @@ public final class SmokeTest {
         shot("10-hud");
         step(10, () -> mc.displayGuiScreen(new HudEditorScreen(null)));
         shot("11-hud-editor");
+        step(1, this::checkDefaultPositions);
         step(10, () -> mc.displayGuiScreen(new PulseMenuScreen(null)));
         shot("12-menu-in-game");
         step(2, () -> mc.displayGuiScreen(null));
@@ -207,6 +208,20 @@ public final class SmokeTest {
         step(5, () -> {
             for (Module module : PulseClient.modules().all()) module.setEnabled(true);
         });
+    }
+
+    /** At Full HD with automatic GUI scale, no two HUD elements may cover each other by default. */
+    private void checkDefaultPositions() {
+        List<HudModule> elements = new ArrayList<>();
+        for (Module module : PulseClient.modules().all()) if (module instanceof HudModule) elements.add((HudModule) module);
+        for (int i = 0; i < elements.size(); i++) {
+            HudModule a = elements.get(i);
+            for (HudModule b : elements.subList(i + 1, elements.size())) {
+                float x = Math.min(a.x(640, true) + a.width(true), b.x(640, true) + b.width(true)) - Math.max(a.x(640, true), b.x(640, true));
+                float y = Math.min(a.y(360, true) + a.height(true), b.y(360, true) + b.height(true)) - Math.max(a.y(360, true), b.y(360, true));
+                check(x <= 0 || y <= 0, a.id() + " and " + b.id() + " overlap by " + x + " x " + y);
+            }
+        }
     }
 
     private void measure(String label, Predicate<Module> enabled) {

@@ -33,3 +33,12 @@ Minecraft 1.8.9, Forge 11.15.1.2318, Java 8, MCP stable_22, Mixin 0.7.11 (shaded
 ## Porting to another Minecraft version
 
 `setting`, `module`, `config` and most of `ui` do not depend on the game version. `render`, `hud`, `service`, the mixins and individual modules do. A port replaces those behind the same class names.
+
+## Performance
+
+Measured by `./smoke.sh release` (frame limit off, 854x480, superflat world, Intel HD 530): median frame time 6.7 ms with all modules off, 6.7 ms with the defaults, 8.1 ms with every module on. With OptiFine: 4.9, 4.8 and 6.2 ms. Differences below about 0.3 ms are noise.
+
+## Integrations
+
+- **Spotify:** `SpotifyClient` (state, polling, commands) on `SpotifyApi` (HTTP, token refresh), `LoginListener` (loopback redirect) and `TokenStore` (DPAPI). Polls only while the HUD element or the page is visible.
+- **Discord:** `DiscordConnection` runs on one worker and checks how much data is available before it reads. Windows serialises operations on a pipe handle, so a blocking read would also block writes and closing.

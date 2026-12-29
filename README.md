@@ -19,10 +19,11 @@ Needs JDK 21 to run Gradle; the Java 8 toolchain is found or downloaded automati
 ./gradlew playClient     # development client
 ./gradlew playRelease    # the built JAR on real, obfuscated Forge
 ./smoke.sh [release]     # automated in-client test
+./gradlew releaseDir     # release folder in release/
 ```
 
 ## More
 
-[Features and status](docs/FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Work split](docs/WORK_SPLIT.md)
+[Installing](docs/INSTALL.md) · [Changelog](CHANGELOG.md) · [Dependencies](docs/DEPENDENCIES.md) · [Features and status](docs/FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Work split](docs/WORK_SPLIT.md)
 
 Pulse Client is not affiliated with Mojang or Microsoft. Bundled: Inter (SIL OFL 1.1), Lucide icons (ISC), SpongePowered Mixin (MIT).

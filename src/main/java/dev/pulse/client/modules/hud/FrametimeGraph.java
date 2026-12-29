@@ -22,7 +22,7 @@ public final class FrametimeGraph extends HudModule {
     private String summary = "";
 
     public FrametimeGraph() {
-        super("frametime_graph", "Frametime Graph", "Live graph of frame times with the average and 1% low FPS", Category.PERFORMANCE, "activity", 2, 0, -4, 108);
+        super("frametime_graph", "Frametime Graph", "Live graph of frame times with the average and 1% low FPS", Category.PERFORMANCE, "activity", 2, 0, -108, 44);
     }
 
     @Override public String[] keywords() { return new String[] {"fps", "lag", "stutter"}; }

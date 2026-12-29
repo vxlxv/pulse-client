@@ -30,7 +30,7 @@ public final class Spotify extends HudModule {
     private volatile long lastSeen;
 
     public Spotify() {
-        super("spotify", "Spotify", "Shows what you are listening to and controls playback", Category.INTEGRATIONS, "music", 0, 0, 2, 46);
+        super("spotify", "Spotify", "Shows what you are listening to and controls playback", Category.INTEGRATIONS, "music", 0, 0, 4, 144);
     }
 
     boolean isConfigured() { return SpotifyClient.isValidId(application()); }

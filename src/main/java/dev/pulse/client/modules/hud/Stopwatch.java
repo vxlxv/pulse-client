@@ -20,7 +20,7 @@ public final class Stopwatch extends TextHudModule {
     private final StopwatchTimer timer = new StopwatchTimer();
 
     public Stopwatch() {
-        super("stopwatch", "Stopwatch", "Stopwatch with laps; while enabled, the keybind starts and stops it", Category.UTILITY, "alarm-clock", 1, 0, 0, 62);
+        super("stopwatch", "Stopwatch", "Stopwatch with laps; while enabled, the keybind starts and stops it", Category.UTILITY, "alarm-clock", 1, 0, 0, 72);
     }
 
     @Override public void onBindPressed() {

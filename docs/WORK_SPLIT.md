@@ -1,18 +1,20 @@
 # Work split
 
-Claude owns architecture, `module`, `setting`, `config`, `render`, `ui`, `hud`, `service`, `mixin/core`, `modules/core`, the build, integration, reviews and the smoke test. Codex implements the tasks below, each in its own git worktree with the file ownership stated in its brief.
+Claude owns the architecture, reviews and integration. OpenAI Codex received five tasks, each with a brief and its own git worktree and branch. **No Codex code was merged**: what it delivered did not pass review, or was not finished.
 
-| Task | Brief | Branch | Status |
-|---|---|---|---|
-| A HUD modules | [A-hud](tasks/A-hud.md) | codex/a-hud | [/] |
-| B Visual modules | [B-visual](tasks/B-visual.md) | codex/b-visual | [/] |
-| C Gameplay | [C-gameplay](tasks/C-gameplay.md) | codex/c-gameplay | [/] |
-| D Social and chat | [D-social-chat](tasks/D-social-chat.md) | codex/d-social | [/] |
-| E Integrations | [E-integrations](tasks/E-integrations.md) | codex/e-integrations | [/] |
+| Task | Brief | Outcome |
+|---|---|---|
+| A HUD modules | [A-hud](tasks/A-hud.md) | Delivered. Rewritten by Claude |
+| B Visual modules | [B-visual](tasks/B-visual.md) | Rejected: entity list read from chunk threads (crash risk), particle groups found by obfuscated class names, wrong damage tilt hook, nausea effect unchanged. Rewritten by Claude |
+| C Gameplay | [C-gameplay](tasks/C-gameplay.md) | Unfinished, Codex usage limit reached. Written by Claude |
+| D Social and chat | [D-social-chat](tasks/D-social-chat.md) | Delivered. Rewritten by Claude |
+| E Integrations | [E-integrations](tasks/E-integrations.md) | Unfinished, Codex usage limit reached. The Discord part could hang, because it read and wrote one pipe from two threads. Written by Claude |
+
+The delivered state is kept on the branches `codex/*`.
 
 ## Integration checklist, per task
 
 1. Read the whole diff; confirm that only owned files changed.
 2. Merge into `dev`, then `./gradlew build`.
-3. `./smoke.sh`: opens every screen, toggles every module in a real world, checks persistence, takes screenshots.
+3. `./smoke.sh` and `./smoke.sh release`: opens every screen, toggles every module in a real world, checks behaviour and persistence, takes screenshots.
 4. Look at the screenshots and update `FEATURES.md`.
