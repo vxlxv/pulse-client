@@ -10,6 +10,13 @@ import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
 import dev.pulse.client.ui.screen.PulseMenuScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
@@ -94,6 +101,7 @@ public final class SmokeTest {
         }
         mc.gameSettings.pauseOnLostFocus = false;
         mc.displayGuiScreen(null);
+        equipPlayer();
         for (Module module : PulseClient.modules().all()) if (module.isEnabled()) initiallyOn.add(module);
         for (Module module : PulseClient.modules().all()) {
             step(3, () -> {
@@ -135,6 +143,23 @@ public final class SmokeTest {
             for (Module module : PulseClient.modules().all()) check(module.isEnabled(), module.id() + " was not restored");
         });
         step(0, this::finish);
+    }
+
+    /** Gives armour, items and effects, so that HUD elements have live data. */
+    private void equipPlayer() {
+        MinecraftServer server = mc.getIntegratedServer();
+        server.addScheduledTask(() -> {
+            EntityPlayerMP player = server.getConfigurationManager().getPlayerByUUID(mc.thePlayer.getUniqueID());
+            Item[] armor = {Items.diamond_boots, Items.iron_leggings, Items.diamond_chestplate, Items.golden_helmet};
+            for (int i = 0; i < armor.length; i++) player.inventory.armorInventory[i] = new ItemStack(armor[i], 1, 20 + i * 10);
+            player.inventory.mainInventory[0] = new ItemStack(Items.diamond_sword, 1, 400);
+            player.inventory.mainInventory[1] = new ItemStack(Items.bow);
+            player.inventory.mainInventory[12] = new ItemStack(Items.arrow, 47);
+            player.inventory.mainInventory[20] = new ItemStack(Items.golden_apple, 6);
+            player.inventory.mainInventory[25] = new ItemStack(Items.ender_pearl, 16);
+            player.addPotionEffect(new PotionEffect(Potion.moveSpeed.id, 6000, 1));
+            player.addPotionEffect(new PotionEffect(Potion.damageBoost.id, 2400, 0));
+        });
     }
 
     private void check(boolean ok, String message) { if (!ok) failures.add(message); }

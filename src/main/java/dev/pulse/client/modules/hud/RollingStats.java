@@ -27,6 +27,14 @@ final class RollingStats {
         return size == 0 ? 0 : sum / size;
     }
 
+    /** The sample that only the given fraction of samples exceeds or equals, e.g. 0.01 for the slowest 1%. */
+    double slowest(double fraction) {
+        if (size == 0) return 0;
+        double[] sorted = java.util.Arrays.copyOf(samples, size);
+        java.util.Arrays.sort(sorted);
+        return sorted[size - Math.max(1, (int) Math.ceil(size * fraction))];
+    }
+
     double min() {
         double min = size == 0 ? 0 : samples[0];
         for (int i = 1; i < size; i++) min = Math.min(min, samples[i]);

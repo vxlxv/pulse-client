@@ -8,6 +8,15 @@ Minecraft 1.8.9, Forge 11.15.1.2318, MCP stable_22 names, Mixin 0.7.11, **Java 8
 - No fake features, no TODOs, no placeholder UI. If something is impossible on 1.8.9, implement the honest nearest behaviour and say so.
 - Fair play: no combat automation, reach, velocity, x-ray, crafted or suppressed packets. Inventory actions go through `mc.playerController.windowClick` at human pace. Anything automated has an "Allow in multiplayer" setting that defaults to off.
 
+## Quality bar
+
+An earlier delivery was rejected for these reasons, so check your work against them:
+
+- Every item and option in the brief is mandatory. "Remaining incomplete" in the report means you are not finished: keep going.
+- Graphics mean graphics. A keystrokes display is drawn as keys, a graph as a graph, an item as its icon. Do not substitute text.
+- One top-level class per file, one statement per line, 4 spaces, lines up to about 150 characters, imports instead of qualified names. Follow the style of `modules/hud/ArmorHud.java` and `modules/hud/Keystrokes.java`.
+- No statics that tie two modules together, no helper classes that only forward calls.
+
 ## Framework
 
 Read these first: `module/Module.java`, `hud/HudModule.java`, `hud/TextHudModule.java`, `modules/hud/FpsCounter.java`, `modules/hud/CpsCounter.java`, `ui/Ui.java`, `ui/MenuPage.java`, `ui/screen/ModsPage.java`, `PulseClient.java`, `service/*`.

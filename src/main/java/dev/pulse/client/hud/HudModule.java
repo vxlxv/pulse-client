@@ -48,6 +48,9 @@ public abstract class HudModule extends Module {
     /** Draws at the origin. The background has already been drawn. */
     protected abstract void draw(float partialTicks, boolean preview);
 
+    /** Return true to draw the background in draw() instead of as one panel. */
+    protected boolean drawsOwnBackground() { return false; }
+
     /** Return false to skip the element, e.g. when there are no active effects. */
     public boolean hasContent() { return true; }
 
@@ -57,7 +60,7 @@ public abstract class HudModule extends Module {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x(screenW, preview), y(screenH, preview), 0);
         GlStateManager.scale(s, s, 1);
-        if (background.on()) Render2D.rounded(0, 0, width(preview), height(preview), 4, backgroundColor.argb());
+        if (background.on() && !drawsOwnBackground()) Render2D.rounded(0, 0, width(preview), height(preview), 4, backgroundColor.argb());
         draw(partialTicks, preview);
         GlStateManager.popMatrix();
         GlStateManager.color(1, 1, 1, 1);
@@ -100,6 +103,19 @@ public abstract class HudModule extends Module {
     protected final void text(String text, float x, float y, int argb) {
         if (font.is("Minecraft")) mc.fontRendererObj.drawStringWithShadow(text, x, y + 1, argb);
         else Fonts.MEDIUM.draw(text, x, y, TEXT_SIZE, argb);
+    }
+
+    /** Centred secondary text, two thirds of the normal size. */
+    protected final void smallText(String text, float centerX, float y, int argb) {
+        if (font.is("Minecraft")) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(centerX, y, 0);
+            GlStateManager.scale(0.65f, 0.65f, 1);
+            mc.fontRendererObj.drawStringWithShadow(text, -mc.fontRendererObj.getStringWidth(text) / 2f, 0, argb);
+            GlStateManager.popMatrix();
+        } else {
+            Fonts.MEDIUM.drawCentered(text, centerX, y, TEXT_SIZE * 0.65f, argb);
+        }
     }
 
     protected final float textWidth(String text) {
