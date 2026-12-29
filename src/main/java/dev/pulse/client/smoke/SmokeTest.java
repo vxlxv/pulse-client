@@ -242,7 +242,7 @@ public final class SmokeTest {
             mc.displayGuiScreen(null);
             for (Module module : PulseClient.modules().all()) module.setEnabled(true);
         });
-        for (String page : new String[] {"Waypoints", "Screenshots", "Packs", "Servers"}) {
+        for (String page : new String[] {"Waypoints", "Screenshots", "Packs", "Servers", "Spotify", "Discord"}) {
             step(25, () -> {
                 PulseClient.modules().get("stream_mode").setEnabled(false);
                 PulseMenuScreen menu = new PulseMenuScreen(null);
