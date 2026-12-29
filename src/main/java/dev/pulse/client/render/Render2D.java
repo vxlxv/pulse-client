@@ -114,6 +114,23 @@ public final class Render2D {
         wr.pos(x, y, 0).color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24).endVertex();
     }
 
+    /** Draws a whole texture; alpha in 0..1. */
+    public static void image(int texture, float x, float y, float w, float h, float alpha) {
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.color(1, 1, 1, alpha);
+        GlStateManager.bindTexture(texture);
+        WorldRenderer wr = Tessellator.getInstance().getWorldRenderer();
+        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+        wr.pos(x, y + h, 0).tex(0, 1).endVertex();
+        wr.pos(x + w, y + h, 0).tex(1, 1).endVertex();
+        wr.pos(x + w, y, 0).tex(1, 0).endVertex();
+        wr.pos(x, y, 0).tex(0, 0).endVertex();
+        Tessellator.getInstance().draw();
+        GlStateManager.color(1, 1, 1, 1);
+    }
+
     /** Heartbeat mark, the Pulse logo, fitted into a square of the given size. */
     public static void logo(float x, float y, float size) {
         shadow(x, y, size, size, size * 0.28f, size * 0.35f, Colors.alpha(Theme.PURPLE, 0.45));

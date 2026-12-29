@@ -24,7 +24,7 @@ public final class PulseMenuScreen extends PulseScreen {
     public PulseMenuScreen(GuiScreen parent, MenuPage start) {
         super(parent);
         pages.add(new ModsPage());
-        pages.addAll(PulseClient.pages());
+        for (MenuPage page : PulseClient.pages()) if (page.isAvailable()) pages.add(page);
         pages.add(new SettingsPage());
         current = start == null ? pages.get(0) : start;
         current.onOpen();

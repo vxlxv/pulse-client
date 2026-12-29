@@ -6,12 +6,14 @@ import dev.pulse.client.config.JsonFiles;
 import dev.pulse.client.hud.HudModule;
 import dev.pulse.client.module.Category;
 import dev.pulse.client.module.Module;
+import dev.pulse.client.modules.gameplay.InventorySort;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
 import dev.pulse.client.ui.screen.PulseMenuScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.init.Blocks;
@@ -38,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
@@ -49,7 +52,7 @@ import java.util.function.Consumer;
 public final class SmokeTest {
     private final Minecraft mc = Minecraft.getMinecraft();
     private final Deque<Runnable> steps = new ArrayDeque<>();
-    private final List<String> failures = new ArrayList<>();
+    private final List<String> failures = Collections.synchronizedList(new ArrayList<>());
     private final List<Module> initiallyOn = new ArrayList<>();
     private String pendingShot;
     private int wait = 40;
@@ -147,6 +150,7 @@ public final class SmokeTest {
         shot("14-chat");
         step(2, () -> mc.displayGuiScreen(null));
         planVisuals();
+        planInventory();
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
             JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
@@ -201,9 +205,67 @@ public final class SmokeTest {
         });
     }
 
+    /** Lets the automation modules act on a real inventory, confirmed by the integrated server. */
+    private void planInventory() {
+        step(10, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(false);
+            PulseClient.modules().get("waypoints").setEnabled(true);
+            mc.thePlayer.rotationPitch = 0;
+            PulseClient.modules().get("waypoints").onBindPressed();
+            mc.thePlayer.setPosition(mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ - 12);
+            onServer(player -> {
+                player.inventory.mainInventory[14] = new ItemStack(Items.diamond_helmet);
+                player.inventory.mainInventory[30] = new ItemStack(Items.arrow, 30);
+            });
+        });
+        shot("30-waypoint");
+        step(60, () -> {
+            PulseClient.modules().get("auto_armor").setEnabled(true);
+            mc.displayGuiScreen(new GuiInventory(mc.thePlayer));
+        });
+        step(2, () -> onServer(player -> {
+            check(player.inventory.armorInventory[3].getItem() == Items.diamond_helmet, "auto_armor did not equip the better helmet");
+            check(player.inventory.mainInventory[14] != null && player.inventory.mainInventory[14].getItem() == Items.golden_helmet, "auto_armor lost the old helmet");
+        }));
+        step(120, () -> {
+            PulseClient.modules().get("inventory_sort").setEnabled(true);
+            ((InventorySort) PulseClient.modules().get("inventory_sort")).start((GuiInventory) mc.currentScreen);
+        });
+        shot("31-sorted");
+        step(5, () -> onServer(player -> {
+            ItemStack[] items = player.inventory.mainInventory;
+            check(items[9] != null && items[9].getItem() == Items.arrow && items[9].stackSize == 64, "inventory_sort did not merge arrows into the first slot");
+            check(items[10] != null && items[10].getItem() == Items.arrow && items[10].stackSize == 13, "inventory_sort left no partial stack");
+            check(player.inventory.getItemStack() == null, "inventory_sort left an item on the cursor");
+        }));
+        step(5, () -> {
+            mc.displayGuiScreen(null);
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+        for (String page : new String[] {"Waypoints", "Screenshots", "Packs", "Servers"}) {
+            step(25, () -> {
+                PulseClient.modules().get("stream_mode").setEnabled(false);
+                PulseMenuScreen menu = new PulseMenuScreen(null);
+                mc.displayGuiScreen(menu);
+                menu.show(page);
+            });
+            shot("40-" + page.toLowerCase());
+        }
+        step(10, () -> {
+            mc.displayGuiScreen(null);
+            PulseClient.modules().get("stream_mode").setEnabled(true);
+        });
+    }
+
     private void onServer(Consumer<EntityPlayerMP> action) {
         MinecraftServer server = mc.getIntegratedServer();
-        server.addScheduledTask(() -> action.accept(server.getConfigurationManager().getPlayerByUUID(mc.thePlayer.getUniqueID())));
+        server.addScheduledTask(() -> {
+            try {
+                action.accept(server.getConfigurationManager().getPlayerByUUID(mc.thePlayer.getUniqueID()));
+            } catch (RuntimeException e) {
+                failures.add("server task: " + e);
+            }
+        });
     }
 
     /** Gives armour, items and effects, so that HUD elements have live data. */

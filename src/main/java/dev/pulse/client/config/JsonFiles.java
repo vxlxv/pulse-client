@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
+import dev.pulse.client.service.Tasks;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -43,6 +44,18 @@ public final class JsonFiles {
     }
 
     public static String render(JsonObject json) { return GSON.toJson(json); }
+
+    /** Saves on the IO thread. The object is rendered right away, so it may change afterwards. */
+    public static void writeLater(Path file, JsonObject json) {
+        String content = render(json);
+        Tasks.io().execute(() -> {
+            try {
+                write(file, content);
+            } catch (IOException e) {
+                LOG.error("Could not save {}", file, e);
+            }
+        });
+    }
 
     public static void write(Path file, String content) throws IOException {
         Files.createDirectories(file.getParent());
