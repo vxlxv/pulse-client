@@ -1,0 +1,10 @@
+[
+  {
+    "modid": "pulse",
+    "name": "Pulse Client",
+    "description": "A modern, fair-play Minecraft client: HUD, visuals, quality of life and integrations.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "authorList": ["Pulse"]
+  }
+]
