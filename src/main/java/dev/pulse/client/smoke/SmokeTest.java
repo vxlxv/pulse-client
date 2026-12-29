@@ -1,0 +1,152 @@
+package dev.pulse.client.smoke;
+
+import com.google.gson.JsonObject;
+import dev.pulse.client.PulseClient;
+import dev.pulse.client.config.JsonFiles;
+import dev.pulse.client.hud.HudModule;
+import dev.pulse.client.module.Module;
+import dev.pulse.client.ui.MenuPage;
+import dev.pulse.client.ui.screen.HudEditorScreen;
+import dev.pulse.client.ui.screen.MainMenuScreen;
+import dev.pulse.client.ui.screen.PulseMenuScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.world.WorldSettings;
+import net.minecraft.world.WorldType;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * Drives the real client when started with -Dpulse.smoke=true: opens every screen, joins a flat world, cycles every
+ * module, checks persistence, takes screenshots, and writes smoke-result.txt. Never active for players.
+ */
+public final class SmokeTest {
+    private final Minecraft mc = Minecraft.getMinecraft();
+    private final Deque<Runnable> steps = new ArrayDeque<>();
+    private final List<String> failures = new ArrayList<>();
+    private final List<Module> initiallyOn = new ArrayList<>();
+    private String pendingShot;
+    private int wait = 40;
+    private boolean started;
+
+    @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!started) {
+            if (!(mc.currentScreen instanceof MainMenuScreen)) return;
+            started = true;
+            plan();
+        }
+        if (wait-- > 0 || pendingShot != null) return;
+        Runnable step = steps.poll();
+        if (step == null) return;
+        wait = 3;
+        try {
+            step.run();
+        } catch (RuntimeException e) {
+            failures.add(e.toString());
+            e.printStackTrace();
+        }
+    }
+
+    @SubscribeEvent public void onFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || pendingShot == null) return;
+        ScreenShotHelper.saveScreenshot(mc.mcDataDir, pendingShot + ".png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+        pendingShot = null;
+    }
+
+    private void step(int waitAfter, Runnable action) {
+        steps.add(() -> {
+            wait = waitAfter;
+            action.run();
+        });
+    }
+
+    private void shot(String name) { step(2, () -> pendingShot = name); }
+
+    private void plan() {
+        shot("01-main-menu");
+        step(12, () -> mc.displayGuiScreen(new PulseMenuScreen(mc.currentScreen)));
+        shot("02-mods");
+        step(12, () -> ((PulseMenuScreen) mc.currentScreen).show("Settings"));
+        shot("03-settings");
+        int index = 0;
+        for (MenuPage page : PulseClient.pages()) {
+            step(12, () -> mc.displayGuiScreen(new PulseMenuScreen(null, page)));
+            shot("page-" + index++ + "-" + page.title().toLowerCase().replace(' ', '-'));
+        }
+        step(0, () -> mc.launchIntegratedServer("smoke", "smoke", new WorldSettings(1, WorldSettings.GameType.SURVIVAL, false, false, WorldType.FLAT)));
+        steps.add(this::awaitWorld);
+    }
+
+    private void awaitWorld() {
+        if (mc.thePlayer == null || mc.currentScreen != null && !(mc.currentScreen instanceof net.minecraft.client.gui.GuiIngameMenu)) {
+            steps.addFirst(this::awaitWorld);
+            return;
+        }
+        mc.gameSettings.pauseOnLostFocus = false;
+        mc.displayGuiScreen(null);
+        for (Module module : PulseClient.modules().all()) if (module.isEnabled()) initiallyOn.add(module);
+        for (Module module : PulseClient.modules().all()) {
+            step(3, () -> {
+                boolean before = module.isEnabled();
+                module.toggle();
+                check(module.isEnabled() != before, module.id() + " did not toggle");
+            });
+            step(1, () -> {
+                boolean expected = !initiallyOn.contains(module);
+                check(module.isEnabled() == expected, module.id() + " was switched off while running");
+                module.setEnabled(!expected);
+            });
+        }
+        step(20, () -> {
+            for (Module module : PulseClient.modules().all()) if (module instanceof HudModule) module.setEnabled(true);
+        });
+        shot("10-hud");
+        step(10, () -> mc.displayGuiScreen(new HudEditorScreen(null)));
+        shot("11-hud-editor");
+        step(10, () -> mc.displayGuiScreen(new PulseMenuScreen(null)));
+        shot("12-menu-in-game");
+        step(2, () -> mc.displayGuiScreen(null));
+        step(20, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+        shot("13-everything-on");
+        step(20, () -> PulseClient.config().saveNow());
+        step(2, () -> {
+            JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
+            check(saved != null, "profile was not saved");
+            if (saved == null) return;
+            for (Module module : PulseClient.modules().all()) {
+                JsonObject stored = saved.getAsJsonObject("modules").getAsJsonObject(module.id());
+                check(stored != null && stored.get("enabled").getAsBoolean() == module.isEnabled(), module.id() + " state was not saved");
+                check(module.isEnabled(), module.id() + " did not stay enabled");
+            }
+            PulseClient.config().resetActiveProfile();
+            PulseClient.config().load();
+            for (Module module : PulseClient.modules().all()) check(module.isEnabled(), module.id() + " was not restored");
+        });
+        step(0, this::finish);
+    }
+
+    private void check(boolean ok, String message) { if (!ok) failures.add(message); }
+
+    private void finish() {
+        String result = failures.isEmpty() ? "PASS " + PulseClient.modules().all().size() + " modules" : "FAIL\n" + String.join("\n", failures);
+        try {
+            Files.write(new File(mc.mcDataDir, "smoke-result.txt").toPath(), result.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        System.out.println("PULSE SMOKE: " + result);
+        mc.shutdown();
+    }
+}

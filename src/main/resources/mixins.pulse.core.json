@@ -1,9 +1,7 @@
 {
-  "package": "dev.pulse.client.mixin",
+  "package": "dev.pulse.client.mixin.core",
   "refmap": "mixins.pulse.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "minVersion": "0.7",
-  "client": [
-    "MinecraftMixin"
-  ]
+  "client": ["MinecraftMixin"]
 }

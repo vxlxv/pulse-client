@@ -9,6 +9,8 @@ val baseGroup: String by project
 val mcVersion: String by project
 val version: String by project
 val modid: String by project
+// One mixin config per area, so parallel work does not collide.
+val pulseMixins = listOf("core", "visual", "gameplay", "chat", "social").map { "mixins.$modid.$it.json" }
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(8))
@@ -26,7 +28,7 @@ loom {
     }
     forge {
         pack200Provider.set(dev.architectury.pack200.java.Pack200Adapter())
-        mixinConfig("mixins.$modid.json")
+        pulseMixins.forEach { mixinConfig(it) }
     }
     mixin {
         defaultRefmapName.set("mixins.$modid.refmap.json")
@@ -75,7 +77,7 @@ tasks.withType(org.gradle.jvm.tasks.Jar::class) {
         this["FMLCorePluginContainsFMLMod"] = "true"
         this["ForceLoadAsMod"] = "true"
         this["TweakClass"] = "org.spongepowered.asm.launch.MixinTweaker"
-        this["MixinConfigs"] = "mixins.$modid.json"
+        this["MixinConfigs"] = pulseMixins.joinToString(",")
     }
 }
 
