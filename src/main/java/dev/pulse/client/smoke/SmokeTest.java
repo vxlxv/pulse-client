@@ -4,18 +4,26 @@ import com.google.gson.JsonObject;
 import dev.pulse.client.PulseClient;
 import dev.pulse.client.config.JsonFiles;
 import dev.pulse.client.hud.HudModule;
+import dev.pulse.client.mixin.chat.GuiNewChatAccessor;
 import dev.pulse.client.module.Category;
 import dev.pulse.client.module.Module;
+import dev.pulse.client.modules.chat.ChatTabs;
 import dev.pulse.client.modules.gameplay.InventorySort;
+import dev.pulse.client.modules.gameplay.PackProfiles;
+import dev.pulse.client.modules.social.SocialModules;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
 import dev.pulse.client.ui.screen.PulseMenuScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
+import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.inventory.GuiInventory;
-import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -27,12 +35,15 @@ import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.opengl.Display;
 
 import java.io.File;
 import java.io.IOException;
@@ -43,7 +54,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Drives the real client when started with -Dpulse.smoke=true: opens every screen, joins a flat world, cycles every
@@ -54,6 +67,10 @@ public final class SmokeTest {
     private final Deque<Runnable> steps = new ArrayDeque<>();
     private final List<String> failures = Collections.synchronizedList(new ArrayList<>());
     private final List<Module> initiallyOn = new ArrayList<>();
+    private final List<Long> frameTimes = new ArrayList<>();
+    private final StringBuilder performance = new StringBuilder();
+    private boolean measuring;
+    private long lastFrame;
     private String pendingShot;
     private int wait = 40;
     private boolean started;
@@ -78,6 +95,11 @@ public final class SmokeTest {
     }
 
     @SubscribeEvent public void onFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.START) {
+            long now = System.nanoTime();
+            if (measuring) frameTimes.add(now - lastFrame);
+            lastFrame = now;
+        }
         if (event.phase != TickEvent.Phase.END || pendingShot == null) return;
         ScreenShotHelper.saveScreenshot(mc.mcDataDir, pendingShot + ".png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
         pendingShot = null;
@@ -149,8 +171,10 @@ public final class SmokeTest {
         });
         shot("14-chat");
         step(2, () -> mc.displayGuiScreen(null));
+        planPerformance();
         planVisuals();
         planInventory();
+        planFeatures();
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
             JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
@@ -166,6 +190,40 @@ public final class SmokeTest {
             for (Module module : PulseClient.modules().all()) check(module.isEnabled(), module.id() + " was not restored");
         });
         step(0, this::finish);
+    }
+
+    /** Compares frame times without Pulse modules, with the default ones and with all of them. */
+    private void planPerformance() {
+        step(20, () -> {
+            PulseClient.settings().limitUnfocused.set(false);
+            mc.gameSettings.enableVsync = false;
+            mc.gameSettings.limitFramerate = 260;
+            Display.setVSyncEnabled(false);
+        });
+        measure("all off", module -> false);
+        measure("defaults", Module::enabledByDefault);
+        measure("all on", module -> true);
+        measure("all off again", module -> false);
+        step(5, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+    }
+
+    private void measure(String label, Predicate<Module> enabled) {
+        step(30, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(enabled.test(module));
+        });
+        step(80, () -> {
+            frameTimes.clear();
+            measuring = true;
+        });
+        step(0, () -> {
+            measuring = false;
+            Collections.sort(frameTimes);
+            double median = frameTimes.get(frameTimes.size() / 2) / 1e6;
+            double slow = frameTimes.get(frameTimes.size() * 99 / 100) / 1e6;
+            performance.append(String.format(Locale.ROOT, "%-14s %5d frames  median %.2f ms  99%% %.2f ms%n", label, frameTimes.size(), median, slow));
+        });
     }
 
     /** The same dark, rainy scene without and with the visual modules. */
@@ -257,6 +315,105 @@ public final class SmokeTest {
         });
     }
 
+    /** Uses the remaining modules the way a player would and checks the effect. */
+    private void planFeatures() {
+        KeyBinding attack = mc.gameSettings.keyBindAttack;
+        KeyBinding sprint = mc.gameSettings.keyBindSprint;
+        step(20, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(false);
+            onServer(player -> {
+                player.worldObj.getWorldInfo().setRaining(false);
+                player.inventory.mainInventory[3] = new ItemStack(Items.diamond_shovel);
+            });
+        });
+        step(8, () -> {
+            PulseClient.modules().get("auto_tool").setEnabled(true);
+            mc.thePlayer.inventory.currentItem = 0;
+            mc.thePlayer.rotationPitch = 90;
+            KeyBinding.setKeyBindState(attack.getKeyCode(), true);
+        });
+        step(5, () -> {
+            check(mc.thePlayer.inventory.currentItem == 3, "auto_tool did not select the shovel");
+            KeyBinding.setKeyBindState(attack.getKeyCode(), false);
+        });
+        step(5, () -> {
+            check(mc.thePlayer.inventory.currentItem == 0, "auto_tool did not switch back");
+            mc.thePlayer.rotationPitch = 0;
+            PulseClient.modules().get("toggle_sprint").setEnabled(true);
+        });
+        step(2, () -> {
+            check(sprint.isKeyDown(), "toggle_sprint does not hold the key");
+            PulseClient.modules().get("toggle_sprint").setEnabled(false);
+            check(!sprint.isKeyDown(), "toggle_sprint did not release the key");
+        });
+        step(2, () -> {
+            int alias = mc.fontRendererObj.getStringWidth("You");
+            check(mc.fontRendererObj.getStringWidth(mc.getSession().getUsername()) != alias, "name is masked without stream_mode");
+            PulseClient.modules().get("stream_mode").setEnabled(true);
+            check(mc.fontRendererObj.getStringWidth(mc.getSession().getUsername()) == alias, "stream_mode does not mask the name");
+            PulseClient.modules().get("stream_mode").setEnabled(false);
+        });
+        step(2, () -> {
+            mc.ingameGUI.getChatGUI().clearChatMessages();
+            mc.thePlayer.addChatMessage(new ChatComponentText("<Steve> hello"));
+            mc.thePlayer.addChatMessage(new ChatComponentText("Alex joined the game"));
+            GuiNewChatAccessor chat = (GuiNewChatAccessor) mc.ingameGUI.getChatGUI();
+            ChatTabs tabs = PulseClient.modules().get(ChatTabs.class);
+            tabs.setEnabled(true);
+            tabs.select(1);
+            check(chat.pulse$drawn().size() == 1 && chat.pulse$history().size() == 2, "chat_tabs does not filter");
+            tabs.setEnabled(false);
+            check(chat.pulse$drawn().size() == 2, "chat_tabs did not restore the chat");
+            PulseClient.modules().get("chat_timestamps").setEnabled(true);
+            check(chat.pulse$drawn().get(0).getChatComponent().getUnformattedText().contains("["), "chat_timestamps shows no time");
+        });
+        step(10, () -> {
+            PackProfiles packs = PulseClient.modules().get(PackProfiles.class);
+            packs.put("Smoke");
+            packs.apply("Smoke");
+        });
+        step(30, () -> {
+            for (String id : new String[] {"tab_list", "bars", "low_fire", "pumpkin_overlay", "scoreboard_style", "auto_reconnect", "waypoints"}) {
+                PulseClient.modules().get(id).setEnabled(true);
+            }
+            SocialModules.friends().put(mc.getSession().getUsername(), "", "", false);
+            BossStatus.bossName = "Ender Dragon";
+            BossStatus.healthScale = 0.6f;
+            BossStatus.statusBarTime = 100_000;
+            mc.ingameGUI.setRecordPlaying("Action bar message", false);
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindPlayerList.getKeyCode(), true);
+            onServer(player -> {
+                player.inventory.armorInventory[3] = new ItemStack(Blocks.pumpkin);
+                player.worldObj.getScoreboard().setObjectiveInDisplaySlot(0, player.worldObj.getScoreboard().getObjective("smoke"));
+                player.setFire(4);
+            });
+        });
+        shot("50-overlays");
+        step(3, () -> {
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindPlayerList.getKeyCode(), false);
+            mc.setServerData(new ServerData("Test", "127.0.0.1:1", false));
+        });
+        step(5, () -> mc.displayGuiScreen(new GuiDisconnected(null, "disconnect.lost", new ChatComponentText("Timed out"))));
+        shot("51-reconnect");
+        step(5, () -> mc.displayGuiScreen(new GuiDisconnected(null, "disconnect.lost", new ChatComponentText("You are banned from this server"))));
+        shot("52-banned");
+        step(40, () -> {
+            mc.setServerData(null);
+            BossStatus.statusBarTime = 0;
+            mc.displayGuiScreen(null);
+            onServer(player -> player.attackEntityFrom(DamageSource.outOfWorld, 1000));
+        });
+        step(20, () -> {
+            JsonObject waypoints = JsonFiles.read(PulseClient.config().root().resolve("waypoints.json"));
+            check(waypoints != null && waypoints.toString().contains("Last death"), "waypoints did not mark the death");
+            mc.thePlayer.respawnPlayer();
+            mc.displayGuiScreen(null);
+        });
+        step(20, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+    }
+
     private void onServer(Consumer<EntityPlayerMP> action) {
         MinecraftServer server = mc.getIntegratedServer();
         server.addScheduledTask(() -> {
@@ -272,6 +429,8 @@ public final class SmokeTest {
     private void equipPlayer() {
         MinecraftServer server = mc.getIntegratedServer();
         server.addScheduledTask(() -> {
+            // Monsters have killed the test player before.
+            server.setDifficultyForAllWorlds(EnumDifficulty.PEACEFUL);
             EntityPlayerMP player = server.getConfigurationManager().getPlayerByUUID(mc.thePlayer.getUniqueID());
             Item[] armor = {Items.diamond_boots, Items.iron_leggings, Items.diamond_chestplate, Items.golden_helmet};
             for (int i = 0; i < armor.length; i++) player.inventory.armorInventory[i] = new ItemStack(armor[i], 1, 20 + i * 10);
@@ -296,6 +455,7 @@ public final class SmokeTest {
     private void finish() {
         String result = failures.isEmpty() ? "PASS " + PulseClient.modules().all().size() + " modules" : "FAIL\n" + String.join("\n", failures);
         try {
+            Files.write(new File(mc.mcDataDir, "smoke-performance.txt").toPath(), performance.toString().getBytes(StandardCharsets.UTF_8));
             Files.write(new File(mc.mcDataDir, "smoke-result.txt").toPath(), result.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             e.printStackTrace();

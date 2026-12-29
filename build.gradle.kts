@@ -177,5 +177,7 @@ tasks.register<JavaExec>("playRelease") {
         mods.deleteRecursively()
         mods.mkdirs()
         releaseJar.get().asFile.copyTo(mods.resolve("pulse-client.jar"))
+        // -Ppulse.mods=<jar>;<jar> adds other mods, to test compatibility.
+        (findProperty("pulse.mods") as String?)?.split(";")?.map { file(it) }?.forEach { it.copyTo(mods.resolve(it.name)) }
     }
 }

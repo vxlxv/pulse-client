@@ -39,7 +39,7 @@ public final class ChatTabs extends Module {
     List<ChatFilter> filters() { return filters; }
     int selected() { return selected; }
 
-    void select(int index) {
+    public void select(int index) {
         if (index == selected) return;
         selected = index;
         ChatState.refresh();

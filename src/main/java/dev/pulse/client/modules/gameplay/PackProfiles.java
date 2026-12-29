@@ -71,7 +71,7 @@ public final class PackProfiles extends Module {
         return names;
     }
 
-    void put(String name) {
+    public void put(String name) {
         profiles().put(name, current());
         save();
     }
@@ -82,7 +82,7 @@ public final class PackProfiles extends Module {
     }
 
     /** Selects the packs like the vanilla screen does. Freezes the game for a moment while they load. */
-    void apply(String name) {
+    public void apply(String name) {
         Minecraft mc = Minecraft.getMinecraft();
         ResourcePackRepository repository = mc.getResourcePackRepository();
         repository.updateRepositoryEntriesAll();

@@ -59,6 +59,7 @@ public final class MainMenuScreen extends PulseScreen {
         ix -= 24;
         if (ui.iconButton("forge", "box", "Installed Forge mods", ix, 12, 20, Theme.TEXT_MUTED)) mc.displayGuiScreen(new GuiModList(this));
         for (MenuPage page : PulseClient.pages()) {
+            if (!page.isAvailable()) continue;
             ix -= 24;
             if (ui.iconButton("page:" + page.title(), page.icon(), page.title(), ix, 12, 20, Theme.TEXT_MUTED)) mc.displayGuiScreen(new PulseMenuScreen(this, page));
         }
