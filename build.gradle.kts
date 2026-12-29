@@ -108,6 +108,18 @@ tasks.shadowJar {
 
 tasks.assemble.get().dependsOn(tasks.remapJar)
 
+// -Ppulse.java=<path to java.exe> swaps the runtime, e.g. for a JDK copy with Mesa's software OpenGL on machines
+// without a display.
+fun JavaExec.java8() {
+    if (project.hasProperty("pulse.java")) {
+        executable = project.property("pulse.java") as String
+        systemProperty("org.lwjgl.opengl.Display.allowSoftwareOpenGL", "true")
+        environment("GALLIUM_DRIVER", "llvmpipe")
+    } else {
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(8)) })
+    }
+}
+
 // Loom 0.10's runClient fails Gradle 8 task validation, so launch through its dev injector directly.
 // -Ppulse.smoke=true drives the in-client smoke test, which exits non-zero on failure.
 tasks.register<JavaExec>("playClient") {
@@ -116,7 +128,7 @@ tasks.register<JavaExec>("playClient") {
     dependsOn("classes", "downloadAssets")
     val smoke = project.hasProperty("pulse.smoke")
     val runDir = file(if (smoke) "build/smoke-run" else "run")
-    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(8)) })
+    java8()
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("net.fabricmc.devlaunchinjector.Main")
     systemProperty("fabric.dli.config", file(".gradle/loom-cache/launch.cfg").absolutePath)
@@ -127,4 +139,43 @@ tasks.register<JavaExec>("playClient") {
     args("--username", "PulseDev")
     workingDir = runDir
     doFirst { runDir.mkdirs() }
+}
+
+// Runs the shipped JAR on unmodified Minecraft and Forge, where names are obfuscated and library versions are the
+// real ones. This catches refmap, reobfuscation and packaging mistakes that the dev environment hides.
+val vanillaLog4j: Configuration by configurations.creating
+dependencies {
+    vanillaLog4j("org.apache.logging.log4j:log4j-core:2.0-beta9")
+}
+tasks.register<JavaExec>("playRelease") {
+    group = "pulse"
+    description = "Launches the release JAR on real Forge 1.8.9."
+    dependsOn("remapJar", "downloadAssets")
+    val smoke = project.hasProperty("pulse.smoke")
+    val runDir = layout.buildDirectory.dir(if (smoke) "release-smoke-run" else "release-run").get().asFile
+    val loomCache = gradle.gradleUserHomeDir.resolve("caches/essential-loom")
+    val devOnly = listOf("forge-mapped", "minecraft-mapped", "dev-launch-injector", "mappings", "mixin-", "log4j-", "terminalconsoleappender", "jline-reader", "jline-terminal")
+    java8()
+    classpath = files(
+        loomCache.resolve("1.8.9/forge/1.8.9-11.15.1.2318-1.8.9/forge-universal.jar"),
+        loomCache.resolve("1.8.9/minecraft-client.jar"),
+        vanillaLog4j,
+        configurations.runtimeClasspath.get().filter { file -> file.name.endsWith(".jar") && devOnly.none { file.name.startsWith(it) } }
+    )
+    mainClass.set("net.minecraft.launchwrapper.Launch")
+    systemProperty("java.library.path", loomCache.resolve("1.8.9/natives").absolutePath)
+    systemProperty("org.lwjgl.librarypath", loomCache.resolve("1.8.9/natives").absolutePath)
+    if (smoke) systemProperty("pulse.smoke", "true")
+    jvmArgs("-Xmx1536m")
+    args("--tweakClass", "net.minecraftforge.fml.common.launcher.FMLTweaker", "--version", "1.8.9", "--username", "PulseDev",
+        "--accessToken", "0", "--uuid", "00000000000000000000000000000000", "--userProperties", "{}",
+        "--assetsDir", loomCache.resolve("assets").absolutePath, "--assetIndex", "1.8.9-1.8")
+    workingDir = runDir
+    val releaseJar = remapJar.archiveFile
+    doFirst {
+        val mods = runDir.resolve("mods")
+        mods.deleteRecursively()
+        mods.mkdirs()
+        releaseJar.get().asFile.copyTo(mods.resolve("pulse-client.jar"))
+    }
 }

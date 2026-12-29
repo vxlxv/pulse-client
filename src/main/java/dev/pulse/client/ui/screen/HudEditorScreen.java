@@ -1,6 +1,7 @@
 package dev.pulse.client.ui.screen;
 
 import dev.pulse.client.PulseClient;
+import dev.pulse.client.hud.HudLayouts;
 import dev.pulse.client.hud.HudModule;
 import dev.pulse.client.module.Module;
 import dev.pulse.client.render.Colors;
@@ -26,6 +27,8 @@ public final class HudEditorScreen extends PulseScreen {
     private boolean resizing;
     private float grabX, grabY, startScale, startDistance;
     private float guideX = -1, guideY = -1;
+    private boolean showLayouts;
+    private String layoutName = "";
 
     public HudEditorScreen(GuiScreen parent) { super(parent); }
 
@@ -42,7 +45,8 @@ public final class HudEditorScreen extends PulseScreen {
         float mx = ui.mouseX() / unit;
         float my = ui.mouseY() / unit;
 
-        boolean overPanel = selected != null && ui.hovered(w - 212, 34, 204, h - 42) || ui.hovered(w / 2 - 150, 6, 300, 24);
+        boolean overPanel = selected != null && ui.hovered(w - 212, 34, 204, h - 42) || ui.hovered(w / 2 - 170, 6, 340, 24)
+                || showLayouts && ui.hovered(8, 34, 190, layoutsHeight());
         List<HudModule> elements = elements();
         HudModule hovered = null;
         if (!overPanel) for (HudModule element : elements) {
@@ -70,6 +74,7 @@ public final class HudEditorScreen extends PulseScreen {
         if (guideY >= 0) Render2D.rect(0, guideY * unit, w, 0.6f, Colors.alpha(Theme.CYAN, 0.8));
 
         toolbar(w, elements.isEmpty());
+        if (showLayouts) layouts(8, 34, 190, layoutsHeight());
         if (selected != null) panel(w - 212, 34, 204, h - 42);
     }
 
@@ -163,11 +168,44 @@ public final class HudEditorScreen extends PulseScreen {
     }
 
     private void toolbar(float w, boolean empty) {
-        float x = w / 2 - 150;
-        Render2D.rounded(x, 6, 300, 24, 8, Theme.PANEL);
-        Render2D.outline(x, 6, 300, 24, 8, 0.6f, Theme.BORDER);
+        float x = w / 2 - 170;
+        Render2D.rounded(x, 6, 340, 24, 8, Theme.PANEL);
+        Render2D.outline(x, 6, 340, 24, 8, 0.6f, Theme.BORDER);
+        if (ui.button("layouts", "Layouts", "layers", x + 214, 9, 62, 18, Ui.Style.SECONDARY)) showLayouts = !showLayouts;
         Fonts.REGULAR.draw(empty ? "Enable a HUD mod first" : "Drag to move \u00b7 corner to resize \u00b7 Shift: no snapping", x + 10, 13, 7.5f, Theme.TEXT_MUTED);
-        if (ui.button("done", "Done", "check", x + 238, 9, 58, 18, Ui.Style.PRIMARY)) close();
+        if (ui.button("done", "Done", "check", x + 280, 9, 56, 18, Ui.Style.PRIMARY)) close();
+    }
+
+    private static float layoutsHeight() { return 58 + Math.max(1, Math.min(8, PulseClient.layouts().names().size())) * 22; }
+
+    private void layouts(float x, float y, float w, float h) {
+        HudLayouts layouts = PulseClient.layouts();
+        Render2D.shadow(x, y, w, h, 8, 12, 0x90000000);
+        Render2D.rounded(x, y, w, h, 8, Theme.PANEL);
+        Render2D.outline(x, y, w, h, 8, 0.6f, Theme.BORDER);
+        Fonts.BOLD.draw("Layouts", x + 10, y + 8, 9, Theme.TEXT);
+        layoutName = ui.textField("layout.name", layoutName, "Save current as\u2026", null, 32, x + 8, y + 25, w - 62, 18);
+        if ((ui.button("layout.save", "Save", null, x + w - 48, y + 25, 40, 18, Ui.Style.PRIMARY) || ui.submitted("layout.name")) && !layoutName.isEmpty()) {
+            if (layouts.save(layoutName.trim())) layoutName = "";
+            else PulseClient.notifications().error("Layout not saved", "Use letters, digits, spaces, - or _");
+        }
+        float top = y + 49;
+        float listH = h - 54;
+        float start = ui.beginScroll("layouts", x + 4, top, w - 8, listH);
+        float ly = start;
+        if (layouts.names().isEmpty()) Fonts.REGULAR.draw("No layouts saved yet", x + 10, ly + 6, 7.5f, Theme.TEXT_FAINT);
+        for (String name : layouts.names()) {
+            boolean active = name.equals(layouts.current());
+            Fonts.MEDIUM.draw(Fonts.MEDIUM.trim(name, 8, w - 96), x + 10, ly + 5, 8, active ? Theme.CYAN : Theme.TEXT);
+            if (ui.button("layout.use:" + name, "Load", null, x + w - 84, ly + 2, 40, 17, Ui.Style.SECONDARY)) {
+                selected = null;
+                layouts.apply(name);
+            }
+            if (ui.iconButton("layout.write:" + name, "save", "Overwrite with the current layout", x + w - 42, ly + 3, 15, Theme.TEXT_MUTED)) layouts.save(name);
+            if (ui.iconButton("layout.del:" + name, "trash-2", "Delete layout", x + w - 25, ly + 3, 15, Theme.DANGER)) layouts.delete(name);
+            ly += 22;
+        }
+        ui.endScroll("layouts", x + 4, top, w - 8, listH, ly - start);
     }
 
     private void panel(float x, float y, float w, float h) {

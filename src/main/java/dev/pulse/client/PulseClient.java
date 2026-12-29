@@ -2,6 +2,7 @@ package dev.pulse.client;
 
 import dev.pulse.client.config.ClientSettings;
 import dev.pulse.client.config.ConfigManager;
+import dev.pulse.client.hud.HudLayouts;
 import dev.pulse.client.hud.HudRenderer;
 import dev.pulse.client.module.ModuleManager;
 import dev.pulse.client.modules.chat.ChatModules;
@@ -36,6 +37,7 @@ public class PulseClient {
     private static ModuleManager modules;
     private static ConfigManager config;
     private static ClientSettings settings;
+    private static HudLayouts layouts;
     private static String version = "dev";
     private static final Notifications NOTIFICATIONS = new Notifications();
     private static final Session SESSION = new Session();
@@ -44,6 +46,7 @@ public class PulseClient {
     public static ModuleManager modules() { return modules; }
     public static ConfigManager config() { return config; }
     public static ClientSettings settings() { return settings; }
+    public static HudLayouts layouts() { return layouts; }
     public static Notifications notifications() { return NOTIFICATIONS; }
     public static Session session() { return SESSION; }
     public static String version() { return version; }
@@ -65,6 +68,7 @@ public class PulseClient {
 
         config = new ConfigManager(Minecraft.getMinecraft().mcDataDir.toPath().resolve("pulse"), modules, settings.groups(), Tasks.io());
         config.load();
+        layouts = new HudLayouts(config.root().resolve("layouts.json"), modules, Tasks.io());
 
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new HudRenderer());

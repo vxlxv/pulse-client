@@ -6,5 +6,7 @@ public final class CoreModules {
     private CoreModules() { }
 
     public static void register(ModuleManager modules) {
+        modules.register(new HudEditorModule());
+        modules.register(new UiProfilesModule());
     }
 }
