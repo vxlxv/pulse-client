@@ -10,6 +10,7 @@ import dev.pulse.client.modules.core.CoreModules;
 import dev.pulse.client.modules.gameplay.GameplayModules;
 import dev.pulse.client.modules.hud.HudModules;
 import dev.pulse.client.modules.integration.IntegrationModules;
+import dev.pulse.client.modules.minigames.MinigameModules;
 import dev.pulse.client.modules.social.SocialModules;
 import dev.pulse.client.modules.visual.VisualModules;
 import dev.pulse.client.service.Keybinds;
@@ -64,6 +65,7 @@ public class PulseClient {
         GameplayModules.register(modules);
         ChatModules.register(modules);
         SocialModules.register(modules);
+        MinigameModules.register(modules);
         IntegrationModules.register(modules);
 
         config = new ConfigManager(Minecraft.getMinecraft().mcDataDir.toPath().resolve("pulse"), modules, settings.groups(), Tasks.io());

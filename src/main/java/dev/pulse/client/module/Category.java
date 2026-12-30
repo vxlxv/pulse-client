@@ -8,6 +8,7 @@ public enum Category {
     PLAYER("Player", "user"),
     WORLD("World", "globe"),
     UTILITY("Utility", "wrench"),
+    MINIGAMES("Minigames", "trophy"),
     SOCIAL("Social", "users"),
     INTEGRATIONS("Integrations", "plug"),
     PERFORMANCE("Performance", "gauge");
