@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { Accounts } = require('./accounts');
 const { Auth } = require('./auth');
-const { install, launchArguments, layout } = require('./game');
+const { VERSIONS, install, launchArguments, layout } = require('./game');
 const { Mods } = require('./mods');
 const { addInstallation } = require('./official');
 const { downloadSetup, installedVersion, updateClient } = require('./updates');
@@ -24,21 +24,23 @@ app.setPath('userData', path.join(app.getPath('appData'), 'PulseClient', 'launch
 if (!app.requestSingleInstanceLock()) app.exit();
 
 const root = path.join(app.getPath('appData'), 'PulseClient');
-const files = layout(root);
 const settingsFile = path.join(root, 'settings.json');
 const assets = path.join(__dirname, '..', 'assets').replace('app.asar', 'app.asar.unpacked');
 const totalMemory = Math.floor(os.totalmem() / 1024 / 1024);
-const mods = new Mods(files.mods);
 const auth = new Auth(config.microsoftClientId);
 
 let window;
 let accounts;
-let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false };
+let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false, version: VERSIONS[0].id };
 let login = null;
 let busy = false;
 let game = null;
 let setup = null;
 let checking = Promise.resolve();
+
+/** Folders and mods of the version chosen in the interface. */
+const files = () => layout(root, settings.version);
+const mods = () => new Mods(files().mods, files().version);
 
 const send = (name, data) => { if (window && !window.isDestroyed()) window.webContents.send(name, data); };
 const report = (text, fraction) => send('progress', { text, fraction });
@@ -56,7 +58,8 @@ function cleanSettings(values) {
   const memory = Number(values.memory);
   return {
     memory: Number.isFinite(memory) ? Math.round(Math.min(Math.max(memory, 1024), Math.max(1024, totalMemory - 1024))) : settings.memory,
-    keepOpen: values.keepOpen === true
+    keepOpen: values.keepOpen === true,
+    version: VERSIONS.some(({ id }) => id === values.version) ? values.version : VERSIONS[0].id
   };
 }
 
@@ -64,7 +67,8 @@ function state() {
   return {
     account: accounts.current,
     canLogin: config.microsoftClientId !== '',
-    clientVersion: installedVersion(files.mods),
+    clientVersion: installedVersion(files().mods),
+    versions: VERSIONS.map(({ id, loaderName, profileName }) => ({ id, loaderName, profileName })),
     launcherVersion: app.getVersion(),
     settings,
     totalMemory,
@@ -73,14 +77,21 @@ function state() {
   };
 }
 
-const update = () => {
-  const bundled = { file: path.join(assets, 'pulse-client.jar'), version: require('../assets/client.json').version };
-  return updateClient({ modsFolder: files.mods, bundled, repository: config.repository, report });
+const update = ({ mods: modsFolder, version }) => {
+  const bundled = { file: path.join(assets, version.bundled), version: require('../assets/client.json').version };
+  return updateClient({ modsFolder, bundled, pattern: version.asset, repository: config.repository, report });
 };
 
-async function prepare() {
-  await install(root, report);
-  await update();
+async function prepare(id) {
+  await install(root, id, report);
+  await update(layout(root, id));
+}
+
+async function updateInstalled() {
+  for (const { id } of VERSIONS) {
+    const installed = layout(root, id);
+    if (installedVersion(installed.mods)) await update(installed);
+  }
 }
 
 /** Looks for a new launcher and client. Without a connection everything stays as it is. */
@@ -93,7 +104,7 @@ async function checkForUpdates() {
   }
   report('', null);
   if (setup) installSetup();
-  else if (installedVersion(files.mods)) checking = exclusively(update).then(() => send('game', { running: false, problem: '' })).catch(() => {});
+  else checking = exclusively(updateInstalled).then(() => send('game', { running: false, problem: '' })).catch(() => {});
 }
 
 /** Installs silently and starts the new launcher. Waits while the game runs or something is being installed. */
@@ -128,10 +139,11 @@ async function afterCheck(action) {
   return exclusively(action);
 }
 
-function start(session) {
+function start(session, id) {
+  const { game: folder, javaExe } = layout(root, id);
   const log = path.join(root, 'game.log');
   const output = fs.openSync(log, 'w');
-  game = spawn(files.javaExe, launchArguments(root, session, settings.memory), { cwd: files.game, detached: true, stdio: ['ignore', output, output] });
+  game = spawn(javaExe, launchArguments(root, id, session, settings.memory), { cwd: folder, detached: true, stdio: ['ignore', output, output] });
   fs.closeSync(output);
   send('game', { running: true });
   if (!settings.keepOpen) window.hide();
@@ -173,22 +185,24 @@ const handlers = {
   signOut() { accounts.signOut(); },
 
   play: () => afterCheck(async () => {
+    const { version } = settings;
     report('Checking your account', null);
     await accounts.session();
-    await prepare();
+    await prepare(version);
     // Renew again: the first download can take longer than the session has left.
-    start(await accounts.session());
+    start(await accounts.session(), version);
   }),
 
   playOfficial: () => afterCheck(async () => {
+    const { version } = settings;
     const classic = path.join(process.env['ProgramFiles(x86)'] || '', 'Minecraft Launcher', 'MinecraftLauncher.exe');
     const hasClassic = fs.existsSync(classic);
     if (!hasClassic && !fs.existsSync(path.join(process.env.LOCALAPPDATA || '', 'Packages', STORE_PACKAGE))) {
       shell.openExternal('https://www.minecraft.net/download');
       throw new Error('The Minecraft Launcher is not installed. Install it from the page that just opened, then press Play again');
     }
-    await prepare();
-    addInstallation(root, path.join(app.getPath('appData'), '.minecraft'), settings.memory);
+    await prepare(version);
+    addInstallation(root, version, path.join(app.getPath('appData'), '.minecraft'), settings.memory);
     if (hasClassic) spawn(classic, { detached: true, stdio: 'ignore' }).unref();
     else spawn('explorer.exe', [STORE_LAUNCHER], { detached: true, stdio: 'ignore' }).unref();
   }),
@@ -199,19 +213,22 @@ const handlers = {
     return settings;
   },
 
-  mods: () => mods.list(),
-  setMod: (name, enabled) => mods.setEnabled(String(name), enabled === true),
-  removeMod: (name) => shell.trashItem(mods.locate(String(name))),
+  mods: () => mods().list(),
+  setMod: (name, enabled) => mods().setEnabled(String(name), enabled === true),
+  removeMod: (name) => shell.trashItem(mods().locate(String(name))),
   async addMods() {
-    const { filePaths } = await dialog.showOpenDialog(window, { title: 'Add mods', filters: [{ name: 'Forge mods for 1.8.9', extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
-    for (const file of filePaths) mods.add(file);
+    const { filePaths } = await dialog.showOpenDialog(window, { title: 'Add mods', filters: [{ name: `${files().version.loaderName} mods for ${settings.version}`, extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
+    for (const file of filePaths) mods().add(file);
     return filePaths.length;
   },
-  searchMods: (query) => mods.search(String(query).slice(0, 100)),
-  installMod: (project) => mods.install(String(project)),
+  searchMods: (query) => mods().search(String(query).slice(0, 100)),
+  installMod: (project) => mods().install(String(project)),
 
   open(target) {
-    if (target === 'folder') return shell.openPath(files.game);
+    if (target === 'folder') {
+      fs.mkdirSync(files().game, { recursive: true });
+      return shell.openPath(files().game);
+    }
     if (target === 'log') return shell.openPath(path.join(root, 'game.log'));
     if (Object.hasOwn(PAGES, target) && PAGES[target]) return shell.openExternal(PAGES[target]);
     return undefined;

@@ -20,7 +20,7 @@
     "appId": "dev.pulse.launcher",
     "directories": { "output": "dist" },
     "files": ["src/**", "ui/**", "assets/**", "config.json"],
-    "asarUnpack": ["assets/pulse-client.jar"],
+    "asarUnpack": ["assets/*.jar"],
     "win": { "target": "nsis", "icon": "assets/icon.ico" },
     "nsis": {
       "oneClick": true,

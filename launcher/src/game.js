@@ -2,101 +2,62 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { getJson, download, downloadAll } = require('./download');
-const { extract, readZip } = require('./zip');
-const forgeLibraries = require('./forge-libraries.json');
+const { mergeLibraries, vanillaLibraries } = require('./libraries');
+const { extract } = require('./zip');
 
-const MINECRAFT = '1.8.9';
-const MINECRAFT_JSON = 'https://piston-meta.mojang.com/v1/packages/d546f1707a3f2b7d034eece5ea2e311eda875787/1.8.9.json';
-const MINECRAFT_JSON_SHA1 = 'd546f1707a3f2b7d034eece5ea2e311eda875787';
-const FORGE = '1.8.9-11.15.1.2318-1.8.9';
-const FORGE_INSTALLER = `https://maven.minecraftforge.net/net/minecraftforge/forge/${FORGE}/forge-${FORGE}-installer.jar`;
-const FORGE_INSTALLER_SHA256 = 'f9fdf4945ca02d73ec6cc46300942f4e199e4add068877d517157b3677563656';
-const JAVA_INFO = 'https://api.adoptium.net/v3/assets/latest/8/hotspot?os=windows&architecture=x64&image_type=jre';
+/** The Minecraft versions Pulse Client exists for. */
+const VERSIONS = [require('./forge'), require('./fabric')];
 
-/** Folders below the launcher's data folder. */
-function layout(root) {
+function versionOf(id) {
+  const version = VERSIONS.find((candidate) => candidate.id === id);
+  if (!version) throw new Error(`Unknown version ${id}`);
+  return version;
+}
+
+/** Folders below the launcher's data folder. Versions share libraries and assets, and have their own worlds and mods. */
+function layout(root, id) {
+  const version = versionOf(id);
+  const java = path.join(root, version.folders.java);
+  const game = path.join(root, version.folders.game);
   return {
     root,
+    version,
     libraries: path.join(root, 'libraries'),
     assets: path.join(root, 'assets'),
-    natives: path.join(root, 'natives'),
-    java: path.join(root, 'java'),
-    game: path.join(root, 'game'),
-    mods: path.join(root, 'game', 'mods'),
-    client: path.join(root, 'versions', `${MINECRAFT}.jar`),
-    vanillaJson: path.join(root, 'versions', `${MINECRAFT}.json`),
-    forgeInstaller: path.join(root, 'versions', 'forge-installer.jar'),
-    javaExe: path.join(root, 'java', 'bin', 'javaw.exe')
+    natives: path.join(root, version.folders.natives),
+    java,
+    game,
+    mods: path.join(game, 'mods'),
+    client: path.join(root, 'versions', `${id}.jar`),
+    vanillaJson: path.join(root, 'versions', `${id}.json`),
+    javaExe: path.join(java, 'bin', 'javaw.exe')
   };
-}
-
-/** "group:name:version[:classifier]" to its path in a Maven repository. */
-function mavenPath(name) {
-  const [group, artifact, version, classifier] = name.split(':');
-  return `${group.replaceAll('.', '/')}/${artifact}/${version}/${artifact}-${version}${classifier ? `-${classifier}` : ''}.jar`;
-}
-
-function allowedOnWindows(rules) {
-  if (!rules) return true;
-  let allowed = false;
-  for (const rule of rules) if (!rule.os || rule.os.name === 'windows') allowed = rule.action === 'allow';
-  return allowed;
-}
-
-/** Splits the vanilla library list into classpath entries and archives with DLLs. */
-function vanillaLibraries(libraries) {
-  const result = { classpath: [], natives: [] };
-  for (const library of libraries) {
-    if (!allowedOnWindows(library.rules)) continue;
-    const { artifact, classifiers } = library.downloads;
-    if (artifact) result.classpath.push({ name: library.name, ...artifact });
-    const key = library.natives?.windows?.replace('${arch}', '64');
-    if (key && classifiers?.[key]) result.natives.push(classifiers[key]);
-  }
-  return result;
-}
-
-/** Libraries by "group:artifact"; Forge's versions replace those of the game. */
-function mergeLibraries(vanilla, forge) {
-  const key = (name) => name.split(':').slice(0, 2).join(':');
-  const replaced = new Set(forge.map((library) => key(library.name)));
-  return [...forge, ...vanilla.filter((library) => !replaced.has(key(library.name)))];
-}
-
-function forgeProfile(files) {
-  const entry = readZip(files.forgeInstaller).find((candidate) => candidate.name === 'install_profile.json');
-  return JSON.parse(entry.read().toString('utf8'));
 }
 
 const file = (folder, item) => ({ url: item.url, file: path.join(folder, item.path), checksum: item.sha1 && `sha1:${item.sha1}`, size: item.size });
 
 /** Downloads or repairs everything the game needs. `report` receives (text, fraction or null). */
-async function install(root, report = () => {}) {
-  const files = layout(root);
+async function install(root, id, report = () => {}) {
+  const files = layout(root, id);
+  const { version } = files;
   const step = (text) => (done, total) => report(text, total ? Math.min(1, done / total) : null);
 
   report('Preparing', null);
-  await downloadAll([
-    { url: MINECRAFT_JSON, file: files.vanillaJson, checksum: `sha1:${MINECRAFT_JSON_SHA1}` },
-    { url: FORGE_INSTALLER, file: files.forgeInstaller, checksum: `sha256:${FORGE_INSTALLER_SHA256}` }
-  ]);
+  await downloadAll([{ url: version.manifest.url, file: files.vanillaJson, checksum: `sha1:${version.manifest.sha1}` }, ...version.downloads(files)]);
   const vanilla = JSON.parse(fs.readFileSync(files.vanillaJson, 'utf8'));
 
   if (!fs.existsSync(files.javaExe)) await installJava(files, step('Downloading Java'));
 
   const libraries = vanillaLibraries(vanilla.libraries);
-  const jars = mergeLibraries(libraries.classpath, forgeLibraries);
+  const jars = mergeLibraries(libraries.classpath, version.libraries);
   await downloadAll([
     { url: vanilla.downloads.client.url, file: files.client, checksum: `sha1:${vanilla.downloads.client.sha1}`, size: vanilla.downloads.client.size },
     ...jars.map((item) => file(files.libraries, item)),
     ...libraries.natives.map((item) => file(files.libraries, item))
   ], step('Downloading Minecraft'));
 
-  const universal = path.join(files.libraries, mavenPath(`net.minecraftforge:forge:${FORGE}`));
-  if (!fs.existsSync(universal)) {
-    const profile = forgeProfile(files);
-    extract(files.forgeInstaller, path.dirname(universal), (name) => (name === profile.install.filePath ? path.basename(universal) : null));
-  }
+  version.finish(files);
+  fs.mkdirSync(files.natives, { recursive: true });
   for (const item of libraries.natives) extract(path.join(files.libraries, item.path), files.natives, (name) => (name.endsWith('.dll') ? path.basename(name) : null));
 
   const index = path.join(files.assets, 'indexes', `${vanilla.assetIndex.id}.json`);
@@ -113,7 +74,7 @@ async function install(root, report = () => {}) {
 }
 
 async function installJava(files, progress) {
-  const [{ binary }] = await getJson(JAVA_INFO);
+  const [{ binary }] = await getJson(`https://api.adoptium.net/v3/assets/latest/${files.version.java}/hotspot?os=windows&architecture=x64&image_type=jre`);
   const archive = path.join(files.root, 'java.zip');
   let done = 0;
   await download({ url: binary.package.link, file: archive, checksum: `sha256:${binary.package.checksum}` }, (bytes) => {
@@ -130,34 +91,39 @@ async function installJava(files, progress) {
 }
 
 /** Java arguments for a signed-in session {name, uuid, accessToken}. */
-function launchArguments(root, session, memoryMb) {
-  const files = layout(root);
+function launchArguments(root, id, session, memoryMb) {
+  const files = layout(root, id);
   const vanilla = JSON.parse(fs.readFileSync(files.vanillaJson, 'utf8'));
-  const { versionInfo } = forgeProfile(files);
-  const jars = mergeLibraries(vanillaLibraries(vanilla.libraries).classpath, forgeLibraries).map((item) => path.join(files.libraries, item.path));
+  const start = files.version.start(files, vanilla);
+  const jars = mergeLibraries(vanillaLibraries(vanilla.libraries).classpath, files.version.libraries).map((item) => path.join(files.libraries, item.path));
   const values = {
     auth_player_name: session.name,
-    version_name: versionInfo.id,
+    version_name: start.id,
+    version_type: 'release',
     game_directory: files.game,
     assets_root: files.assets,
     assets_index_name: vanilla.assetIndex.id,
+    natives_directory: files.natives,
+    launcher_name: 'pulse-client',
+    launcher_version: '1',
     auth_uuid: session.uuid,
     auth_access_token: session.accessToken,
+    auth_xuid: '',
+    clientid: '',
     user_properties: '{}',
     user_type: 'msa'
   };
+  const fill = (list) => list.map((part) => part.replace(/\$\{(\w+)\}/g, (whole, key) => values[key] ?? whole));
   return [
     `-Xmx${memoryMb}M`,
     '-XX:+UseG1GC',
     '-XX:MaxGCPauseMillis=50',
-    '-Dfml.ignorePatchDiscrepancies=true',
-    '-Dfml.ignoreInvalidMinecraftCertificates=true',
-    `-Djava.library.path=${files.natives}`,
+    ...fill(start.jvm),
     '-cp',
-    [path.join(files.libraries, mavenPath(`net.minecraftforge:forge:${FORGE}`)), ...jars, files.client].join(path.delimiter),
-    versionInfo.mainClass,
-    ...versionInfo.minecraftArguments.split(' ').map((part) => part.replace(/\$\{(\w+)\}/g, (whole, key) => values[key] ?? whole))
+    [...start.jars, ...jars, files.client].join(path.delimiter),
+    start.mainClass,
+    ...fill(start.game)
   ];
 }
 
-module.exports = { MINECRAFT, FORGE, layout, mavenPath, allowedOnWindows, mergeLibraries, forgeProfile, install, launchArguments };
+module.exports = { VERSIONS, versionOf, layout, install, launchArguments };

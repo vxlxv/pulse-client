@@ -1,24 +1,24 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { FORGE, forgeProfile, layout, mavenPath } = require('./game');
-
-const PROFILE = 'pulse-client';
+const { layout } = require('./game');
 
 /**
- * Adds a "Pulse Client" installation to the official Minecraft Launcher, which then handles login and start.
+ * Adds an installation of Pulse Client to the official Minecraft Launcher, which then handles login and start.
  * Other installations stay as they are; the old profile file is kept as a backup.
  */
-function addInstallation(root, minecraftFolder, memoryMb) {
-  const files = layout(root);
-  const { versionInfo } = forgeProfile(files);
+function addInstallation(root, id, minecraftFolder, memoryMb) {
+  const files = layout(root, id);
+  const { profile, profileName, ownLibraries } = files.version;
+  const versionInfo = files.version.versionInfo(files);
   const versionFolder = path.join(minecraftFolder, 'versions', versionInfo.id);
   fs.mkdirSync(versionFolder, { recursive: true });
   fs.writeFileSync(path.join(versionFolder, `${versionInfo.id}.json`), JSON.stringify(versionInfo, null, 2));
-  const forge = mavenPath(`net.minecraftforge:forge:${FORGE}`);
-  const library = path.join(minecraftFolder, 'libraries', forge);
-  fs.mkdirSync(path.dirname(library), { recursive: true });
-  fs.copyFileSync(path.join(files.libraries, forge), library);
+  for (const name of ownLibraries) {
+    const library = path.join(minecraftFolder, 'libraries', name);
+    fs.mkdirSync(path.dirname(library), { recursive: true });
+    fs.copyFileSync(path.join(files.libraries, name), library);
+  }
 
   const names = ['launcher_profiles.json', 'launcher_profiles_microsoft_store.json'].filter((name) => fs.existsSync(path.join(minecraftFolder, name)));
   for (const name of names.length ? names : ['launcher_profiles.json']) {
@@ -35,15 +35,15 @@ function addInstallation(root, minecraftFolder, memoryMb) {
     const now = new Date().toISOString();
     data.profiles = {
       ...data.profiles,
-      [PROFILE]: {
-        created: data.profiles?.[PROFILE]?.created || now,
+      [profile]: {
+        created: data.profiles?.[profile]?.created || now,
         gameDir: files.game,
         icon: 'Diamond_Block',
         javaDir: files.javaExe,
         javaArgs: `-Xmx${memoryMb}M -XX:+UseG1GC`,
         lastUsed: now,
         lastVersionId: versionInfo.id,
-        name: 'Pulse Client',
+        name: profileName,
         type: 'custom'
       }
     };
@@ -52,4 +52,4 @@ function addInstallation(root, minecraftFolder, memoryMb) {
   }
 }
 
-module.exports = { addInstallation, PROFILE };
+module.exports = { addInstallation };

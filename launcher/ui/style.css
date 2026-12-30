@@ -44,7 +44,10 @@ nav button.active { background: rgba(139, 92, 255, .2); color: var(--text); }
 .logo { width: 92px; filter: drop-shadow(0 0 30px rgba(139, 92, 255, .5)); }
 h1 { margin: 16px 0 0; font-size: 46px; line-height: 1.1; font-weight: 600; letter-spacing: .5px; }
 h2 { margin: 0; font-size: 24px; font-weight: 600; }
-.subtitle { margin: 4px 0 6px; color: var(--muted); font-size: 12px; letter-spacing: 1px; }
+.choice { display: flex; gap: 3px; margin: 10px 0 8px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: rgba(16, 16, 22, .8); }
+.choice button { height: 28px; padding: 0 16px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 12px; }
+.choice button[aria-checked=true] { background: rgba(139, 92, 255, .32); color: var(--text); }
+h2 small { margin-left: 6px; color: var(--muted); font-size: 14px; font-weight: 500; }
 .line { width: 260px; margin-bottom: 18px; }
 #actions { width: 320px; display: grid; gap: 10px; }
 #actions .primary { height: 44px; font-size: 14px; }

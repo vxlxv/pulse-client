@@ -29,7 +29,7 @@
     <polyline points="16,50 32.3,50 40.5,28.2 52.7,76 62.2,41.7 67.7,50 84,50" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
   <h1>PULSE</h1>
-  <p class="subtitle">CLIENT &nbsp;·&nbsp; 1.8.9</p>
+  <div id="version" class="choice" role="radiogroup" aria-label="Minecraft version"></div>
   <svg class="line" viewBox="0 0 220 20" aria-hidden="true">
     <defs><linearGradient id="h" gradientUnits="userSpaceOnUse" x2="220"><stop stop-color="#8b5cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
     <polyline points="0,10 52.8,10 79.2,5 118.8,16 149.6,8 167.2,10 220,10" fill="none" stroke="url(#h)" stroke-width="1.4"/>
@@ -56,21 +56,21 @@
 
 <main id="mods" class="page wide" hidden>
   <div class="head">
-    <h2>Mods</h2>
+    <h2>Mods <small id="mods-version"></small></h2>
     <button id="add"><i class="i-plus"></i>Add file</button>
     <button id="optifine"><i class="i-external-link"></i>OptiFine</button>
     <button id="folder"><i class="i-folder-open"></i>Open folder</button>
   </div>
-  <label class="search"><i class="i-search"></i><input id="query" type="search" placeholder="Search 1.8.9 Forge mods on Modrinth" maxlength="100"></label>
+  <label class="search"><i class="i-search"></i><input id="query" type="search" maxlength="100"></label>
   <div id="mod-list" class="list"></div>
 </main>
 
 <main id="settings" class="page wide" hidden>
   <h2>Settings</h2>
-  <label class="setting"><span><b>Memory</b><small>How much the game may use. 2 to 4 GB is plenty for 1.8.9</small></span>
+  <label class="setting"><span><b>Memory</b><small>How much the game may use. 2 to 4 GB is plenty</small></span>
     <input id="memory" type="range" min="1024" step="256"><output id="memory-value"></output></label>
   <label class="setting"><span><b>Keep the launcher open</b><small>Otherwise it hides while you play</small></span><input id="keep-open" type="checkbox" class="switch"></label>
-  <div class="setting"><span><b>Game folder</b><small>Worlds, screenshots, resource packs and mods</small></span><button id="folder2"><i class="i-folder-open"></i>Open</button></div>
+  <div class="setting"><span><b>Game folder</b><small>Worlds, screenshots, resource packs and mods. Each version has its own</small></span><button id="folder2"><i class="i-folder-open"></i>Open</button></div>
   <div class="setting"><span><b>Last game log</b><small>Helpful when the game crashed</small></span><button id="log"><i class="i-file-text"></i>Open</button></div>
 </main>
 

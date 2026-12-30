@@ -15,10 +15,10 @@ function compareVersions(a, b) {
   return 0;
 }
 
-/** Finds the client JAR in a GitHub release; only accepts files GitHub published a checksum for. */
-function clientAsset(release) {
+/** Finds the client JAR whose name matches `pattern` in a GitHub release; only accepts files GitHub published a checksum for. */
+function clientAsset(release, pattern) {
   for (const asset of release.assets || []) {
-    const match = /^pulse-client-(\d+(?:\.\d+)*)\.jar$/.exec(asset.name);
+    const match = pattern.exec(asset.name);
     if (match && /^sha256:[0-9a-f]{64}$/.test(asset.digest || '')) return { version: match[1], url: asset.browser_download_url, checksum: asset.digest, size: asset.size };
   }
   return null;
@@ -66,7 +66,7 @@ function installedVersion(modsFolder) {
 function setInstalled(modsFolder, version) { fs.writeFileSync(path.join(modsFolder, '..', 'pulse-client.version'), version); }
 
 /** Installs the bundled client if it is newer, then a newer release if there is one and the network allows. */
-async function updateClient({ modsFolder, bundled, repository, report = () => {} }) {
+async function updateClient({ modsFolder, bundled, pattern, repository, report = () => {} }) {
   fs.mkdirSync(modsFolder, { recursive: true });
   const target = path.join(modsFolder, PULSE);
   let version = installedVersion(modsFolder);
@@ -77,7 +77,7 @@ async function updateClient({ modsFolder, bundled, repository, report = () => {}
   }
   if (!repository) return version;
   try {
-    const asset = clientAsset(await getJson(`https://api.github.com/repos/${repository}/releases/latest`));
+    const asset = clientAsset(await getJson(`https://api.github.com/repos/${repository}/releases/latest`), pattern);
     if (asset && compareVersions(asset.version, version) > 0) {
       report(`Updating Pulse Client to ${asset.version}`, null);
       await download({ url: asset.url, file: target, checksum: asset.checksum });

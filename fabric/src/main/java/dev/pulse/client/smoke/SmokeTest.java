@@ -231,6 +231,12 @@ public final class SmokeTest {
         shot("21-dynamic-light-hitboxes");
         step(40, () -> only("fullbright", "weather_visuals"));
         shot("22-fullbright");
+        int[] night = new int[1];
+        int[] bright = new int[1];
+        step(2, () -> brightness(bright));
+        step(20, () -> only("weather_visuals"));
+        step(20, () -> brightness(night));
+        step(2, () -> check(bright[0] > night[0] + 30, "fullbright changes the brightness from " + night[0] + " to " + bright[0]));
         step(30, () -> { for (Module module : PulseClient.modules().all()) module.setEnabled(module.category() == Category.VISUAL); });
         shot("23-visual-on");
         step(20, () -> {

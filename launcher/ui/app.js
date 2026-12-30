@@ -34,9 +34,33 @@ function button(icon, label, onClick, title) {
   return node;
 }
 
+/** Name of the chosen version's mod loader and installation. */
+const chosen = () => state.versions.find((version) => version.id === state.settings.version);
+
+function showVersions() {
+  $('version').replaceChildren(...state.versions.map(({ id }) => {
+    const choice = element('button', '', id);
+    const active = id === state.settings.version;
+    choice.setAttribute('role', 'radio');
+    choice.setAttribute('aria-checked', active);
+    choice.disabled = state.running;
+    choice.addEventListener('click', async () => {
+      if (active) return;
+      await call('setSettings', { version: id });
+      await refresh();
+      $('version').querySelector('[aria-checked=true]').focus();
+    });
+    return choice;
+  }));
+  $('query').placeholder = `Search ${chosen().id} ${chosen().loaderName} mods on Modrinth`;
+  $('mods-version').textContent = chosen().id;
+  $('optifine').hidden = chosen().loaderName !== 'Forge';
+}
+
 async function refresh() {
   state = await call('state');
   const { account, canLogin, running } = state;
+  showVersions();
   $('account').hidden = !account;
   $('account-name').textContent = account?.name || '';
   $('main-label').textContent = running ? 'Pulse Client is running' : canLogin && !account ? 'Sign in with Microsoft' : 'Play';
@@ -44,7 +68,7 @@ async function refresh() {
   // Without a login of its own the main button already uses the Minecraft Launcher.
   $('official').hidden = !canLogin || running || Boolean(account);
   $('hint').textContent = canLogin || running ? ''
-    : 'Play installs everything and opens the official Minecraft Launcher, where you sign in with your Minecraft account. Choose the "Pulse Client" installation there.';
+    : `Play installs everything and opens the official Minecraft Launcher, where you sign in with your Minecraft account. Choose the "${chosen().profileName}" installation there.`;
   $('versions').textContent = `Launcher ${state.launcherVersion}${state.clientVersion ? `  ·  Client ${state.clientVersion}` : ''}`;
   $('versions').disabled = !state.hasProject;
   $('memory').max = Math.max(1024, state.totalMemory - 1024);
@@ -77,7 +101,7 @@ async function mainAction() {
 }
 
 async function official() {
-  if (await run('playOfficial') !== undefined) toast('Ready. Choose "Pulse Client" in the Minecraft Launcher and press Play');
+  if (await run('playOfficial') !== undefined) toast(`Ready. Choose "${chosen().profileName}" in the Minecraft Launcher and press Play`);
 }
 
 function modRow(icon, name, detail, ...controls) {
@@ -118,7 +142,7 @@ async function showMods() {
       });
       list.append(modRow(modIcon(mod.icon), mod.name, `${mod.author}  ·  ${mod.downloads.toLocaleString('en')} downloads  ·  ${mod.summary}`, install));
     }
-    if (found?.length === 0) list.append(element('p', 'empty', 'No mod for Minecraft 1.8.9 with Forge found'));
+    if (found?.length === 0) list.append(element('p', 'empty', `No mod for Minecraft ${chosen().id} with ${chosen().loaderName} found`));
     return;
   }
   for (const mod of installed || []) {

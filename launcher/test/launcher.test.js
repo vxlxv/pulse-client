@@ -9,7 +9,8 @@ const { after, before, beforeEach, test } = require('node:test');
 const { Accounts } = require('../src/accounts');
 const { Auth } = require('../src/auth');
 const { downloadAll } = require('../src/download');
-const { mavenPath, mergeLibraries, allowedOnWindows } = require('../src/game');
+const { VERSIONS, launchArguments, layout, versionOf } = require('../src/game');
+const { mavenPath, mergeLibraries, allowedOnWindows } = require('../src/libraries');
 const { Mods, isModName } = require('../src/mods');
 const { clientAsset, compareVersions, setupAsset } = require('../src/updates');
 const { extract } = require('../src/zip');
@@ -134,7 +135,7 @@ test('archives cannot write outside their folder', () => {
 });
 
 test('mods can be added, switched off and on', () => {
-  const mods = new Mods(path.join(folder, 'mods'));
+  const mods = new Mods(path.join(folder, 'mods'), versionOf('1.8.9'));
   const source = path.join(folder, 'Cool-1.0.jar');
   fs.writeFileSync(source, zip('mcmod.info', '[{"name":"Cool Mod","version":"1.0"}]'));
   mods.add(source);
@@ -148,6 +149,44 @@ test('mods can be added, switched off and on', () => {
   assert.equal(isModName('../x.jar'), false);
 });
 
+test('Fabric mods show their name, and Fabric API belongs to the launcher', async () => {
+  const mods = new Mods(path.join(folder, 'mods'), versionOf('1.21.11'));
+  const source = path.join(folder, 'cool-fabric.jar');
+  fs.writeFileSync(source, zip('fabric.mod.json', '{"schemaVersion":1,"id":"cool","name":"Cool","version":"2.0"}'));
+  mods.add(source);
+  fs.copyFileSync(source, path.join(folder, 'mods', 'fabric-api.jar'));
+  assert.deepEqual(mods.list(), [{ file: 'cool-fabric.jar', enabled: true, name: 'Cool', version: '2.0' }]);
+  assert.throws(() => mods.setEnabled('fabric-api.jar', false), /Unknown mod/);
+  assert.deepEqual(await mods.install('P7dR8mSH'), []);
+});
+
+test('versions keep their games apart', () => {
+  const [old, modern] = VERSIONS.map(({ id }) => layout(folder, id));
+  for (const key of ['game', 'mods', 'java', 'natives', 'client', 'vanillaJson']) assert.notEqual(old[key], modern[key]);
+  assert.equal(old.game, path.join(folder, 'game'));
+  assert.throws(() => layout(folder, '1.7.10'), /Unknown version/);
+});
+
+test('modern start arguments are complete and leave out optional features', () => {
+  const files = layout(folder, '1.21.11');
+  fs.mkdirSync(path.dirname(files.vanillaJson), { recursive: true });
+  fs.writeFileSync(files.vanillaJson, JSON.stringify({
+    assetIndex: { id: '29' },
+    libraries: [{ name: 'g:a:1', downloads: { artifact: { path: 'g/a/1/a-1.jar' } } }],
+    arguments: {
+      jvm: ['-Dn=${natives_directory}', { rules: [{ action: 'allow', os: { arch: 'x86' } }], value: ['-Xss1M'] }, { rules: [{ action: 'allow', os: { name: 'windows' } }], value: '-Dwindows' }, '-cp', '${classpath}'],
+      game: ['--username', '${auth_player_name}', '--xuid', '${auth_xuid}', { rules: [{ action: 'allow', features: { is_demo_user: true } }], value: '--demo' }]
+    }
+  }));
+  const list = launchArguments(folder, '1.21.11', { name: 'Steve', uuid: 'u', accessToken: 't' }, 2048);
+  assert.ok(list.includes(`-Dn=${files.natives}`) && list.includes('-Dwindows'));
+  assert.ok(!list.includes('--demo') && !list.includes('-Xss1M'));
+  assert.equal(list.filter((part) => part === '-cp').length, 1);
+  assert.match(list[list.indexOf('-cp') + 1], /fabric-loader-0\.20\.1\.jar.*a-1\.jar.*1\.21\.11\.jar$/);
+  assert.equal(list[list.indexOf('-cp') + 2], 'net.fabricmc.loader.impl.launch.knot.KnotClient');
+  assert.deepEqual(list.slice(-4), ['--username', 'Steve', '--xuid', '']);
+});
+
 test('library rules', () => {
   assert.equal(mavenPath('a.b:c:1'), 'a/b/c/1/c-1.jar');
   assert.deepEqual(mergeLibraries([{ name: 'g:a:1' }, { name: 'g:b:1' }], [{ name: 'g:a:2' }]).map((library) => library.name), ['g:a:2', 'g:b:1']);
@@ -159,8 +198,12 @@ test('updates need a newer version and a published checksum', () => {
   assert.equal(compareVersions('0.10.0', '0.9.9'), 1);
   assert.equal(compareVersions('1.0', '1.0.0'), 0);
   const asset = { name: 'pulse-client-1.1.0.jar', browser_download_url: 'u', digest: `sha256:${'a'.repeat(64)}`, size: 1 };
-  assert.equal(clientAsset({ assets: [asset] }).version, '1.1.0');
-  assert.equal(clientAsset({ assets: [{ ...asset, digest: null }] }), null);
+  const modern = { ...asset, name: 'pulse-client-mc1.21.11-1.2.0.jar' };
+  const [forge, fabric] = VERSIONS.map((version) => version.asset);
+  assert.equal(clientAsset({ assets: [modern, asset] }, forge).version, '1.1.0');
+  assert.equal(clientAsset({ assets: [asset, modern] }, fabric).version, '1.2.0');
+  assert.equal(clientAsset({ assets: [asset] }, fabric), null);
+  assert.equal(clientAsset({ assets: [{ ...asset, digest: null }] }, forge), null);
 });
 
 test('the launcher only updates to a newer setup with a checksum', () => {
