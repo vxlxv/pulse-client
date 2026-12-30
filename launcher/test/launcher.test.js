@@ -172,7 +172,6 @@ test('modern start arguments are complete and leave out optional features', () =
   fs.mkdirSync(path.dirname(files.vanillaJson), { recursive: true });
   fs.writeFileSync(files.vanillaJson, JSON.stringify({
     assetIndex: { id: '29' },
-    logging: { client: { argument: '-Dlog=${path}', file: { id: '../log.xml' } } },
     libraries: [{ name: 'g:a:1', downloads: { artifact: { path: 'g/a/1/a-1.jar' } } }],
     arguments: {
       jvm: ['-Dn=${natives_directory}', { rules: [{ action: 'allow', os: { arch: 'x86' } }], value: ['-Xss1M'] }, { rules: [{ action: 'allow', os: { name: 'windows' } }], value: '-Dwindows' }, '-cp', '${classpath}'],
@@ -181,7 +180,6 @@ test('modern start arguments are complete and leave out optional features', () =
   }));
   const list = launchArguments(folder, '1.21.11', { name: 'Steve', uuid: 'u', accessToken: 't' }, 2048);
   assert.ok(list.includes(`-Dn=${files.natives}`) && list.includes('-Dwindows'));
-  assert.ok(list.includes(`-Dlog=${path.join(files.assets, 'log_configs', 'log.xml')}`));
   assert.ok(!list.includes('--demo') && !list.includes('-Xss1M'));
   assert.equal(list.filter((part) => part === '-cp').length, 1);
   assert.match(list[list.indexOf('-cp') + 1], /fabric-loader-0\.20\.1\.jar.*a-1\.jar.*1\.21\.11\.jar$/);

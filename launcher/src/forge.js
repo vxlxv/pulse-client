@@ -17,6 +17,36 @@ function installProfile(files) {
   return JSON.parse(entry.read().toString('utf8'));
 }
 
+const logSettings = (files) => path.join(files.root, 'versions', '1.8.9-log4j2.xml');
+
+/** The filter is Mojang's: it closes the Log4Shell hole of this old version, which any chat message could use. */
+const LOG_SETTINGS = `<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+  <Appenders>
+    <Console name="SysOut" target="SYSTEM_OUT">
+      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level] (%logger{1}): %msg%n" />
+    </Console>
+    <RollingRandomAccessFile name="File" fileName="logs/latest.log" filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
+      <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level] (%logger{1}): %msg%n" />
+      <Policies>
+        <TimeBasedTriggeringPolicy />
+        <OnStartupTriggeringPolicy />
+      </Policies>
+    </RollingRandomAccessFile>
+  </Appenders>
+  <Loggers>
+    <Root level="info">
+      <filters>
+        <MarkerFilter marker="NETWORK_PACKETS" onMatch="DENY" onMismatch="NEUTRAL" />
+        <RegexFilter regex="(?s).*\\$\\{[^}]*\\}.*" onMatch="DENY" onMismatch="NEUTRAL" />
+      </filters>
+      <AppenderRef ref="SysOut" />
+      <AppenderRef ref="File" />
+    </Root>
+  </Loggers>
+</Configuration>
+`;
+
 module.exports = {
   id: '1.8.9',
   loader: 'forge',
@@ -42,6 +72,7 @@ module.exports = {
 
   /** Forge itself is packed into its installer. */
   finish(files) {
+    fs.writeFileSync(logSettings(files), LOG_SETTINGS);
     const target = universal(files);
     if (fs.existsSync(target)) return;
     const profile = installProfile(files);
@@ -60,7 +91,7 @@ module.exports = {
       id,
       mainClass,
       jars: [universal(files)],
-      jvm: ['-Dfml.ignorePatchDiscrepancies=true', '-Dfml.ignoreInvalidMinecraftCertificates=true', '-Djava.library.path=${natives_directory}'],
+      jvm: [`-Dlog4j.configurationFile=${logSettings(files)}`, '-Dfml.ignorePatchDiscrepancies=true', '-Dfml.ignoreInvalidMinecraftCertificates=true', '-Djava.library.path=${natives_directory}'],
       game: minecraftArguments.split(' ')
     };
   }
