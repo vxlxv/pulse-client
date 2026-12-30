@@ -10,8 +10,7 @@ public final class XpInfo extends HudModule {
         super("xp_info", "Experience Information", "Level, points to next level and experience bar", Category.HUD, "sparkles");
     }
 
-    @Override public boolean hasContent() { return mc.thePlayer != null || previewContent(); }
-    private boolean previewContent() { return false; }
+    @Override public boolean hasContent() { return mc.thePlayer != null; }
     @Override public float width(boolean preview) { return 88; }
     @Override public float height(boolean preview) { return 23; }
 

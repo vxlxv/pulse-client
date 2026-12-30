@@ -39,16 +39,19 @@ final class InfoFormat {
         int armor = Math.max(0, Math.min(20, armorPoints));
         int epf = Math.max(0, Math.min(25, protectionEpf));
         float modifier = ((epf + 1) >> 1) + (float) (epf >> 1) / 2.0f;
-        modifier = Math.min(25.0f, modifier);
+        modifier = Math.min(20.0f, modifier);
         float armorFraction = (25.0f - armor) / 25.0f;
         float enchantFraction = (25.0f - modifier) / 25.0f;
         return 1.0f - armorFraction * enchantFraction;
     }
 
+    /** Protection points of one piece, from EnchantmentProtection.calcModifierDamage. */
+    static int protectionPoints(int level) { return level <= 0 ? 0 : (int) Math.floor((6 + level * level) / 3.0f * 0.75f); }
+
     static float protectionAbsorption(int armorPoints, int[] protectionLevels) {
         int epf = 0;
         if (protectionLevels != null) {
-            for (int level : protectionLevels) epf += Math.max(0, level);
+            for (int level : protectionLevels) epf += protectionPoints(level);
         }
         return protectionAbsorption(armorPoints, epf);
     }
@@ -72,8 +75,8 @@ final class InfoFormat {
         double height = 0.0;
         double position = 0.0;
         for (int tick = 0; tick < 200 && velocity > 0.0; tick++) {
-            velocity = (velocity - 0.08) * 0.98;
             position += velocity;
+            velocity = (velocity - 0.08) * 0.98;
             if (position > height) height = position;
         }
         return height;

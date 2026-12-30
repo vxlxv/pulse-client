@@ -12,9 +12,7 @@ public final class InventorySpace extends HudModule {
         super("inventory_space", "Inventory Space", "Free slots in your 36-slot inventory", Category.HUD, "package");
     }
 
-    @Override public boolean hasContent() { return mc.thePlayer != null || previewContent(); }
-
-    private boolean previewContent() { return false; }
+    @Override public boolean hasContent() { return mc.thePlayer != null; }
 
     @Override public float width(boolean preview) { return 82; }
     @Override public float height(boolean preview) { return 23; }

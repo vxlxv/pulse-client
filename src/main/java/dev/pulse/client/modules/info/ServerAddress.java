@@ -7,10 +7,10 @@ import dev.pulse.client.service.Privacy;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.util.Base64;
+import javax.imageio.ImageIO;
 
 public final class ServerAddress extends HudModule {
     private DynamicTexture icon;
@@ -20,9 +20,7 @@ public final class ServerAddress extends HudModule {
         super("server_address", "Server Display", "The current server address or Singleplayer", Category.HUD, "server");
     }
 
-    @Override public boolean hasContent() { return mc.theWorld != null || preview(); }
-
-    private boolean preview() { return false; }
+    @Override public boolean hasContent() { return mc.theWorld != null; }
 
     @Override protected void onDisable() {
         clearIcon();

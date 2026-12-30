@@ -24,7 +24,7 @@ public final class ProtectionDisplay extends TextHudModule {
         for (ItemStack stack : mc.thePlayer.inventory.armorInventory) {
             if (stack == null) continue;
             if (stack.getItem() instanceof ItemArmor) armor += ((ItemArmor) stack.getItem()).damageReduceAmount;
-            epf += EnchantmentHelper.getEnchantmentLevel(Enchantment.protection.effectId, stack);
+            epf += InfoFormat.protectionPoints(EnchantmentHelper.getEnchantmentLevel(Enchantment.protection.effectId, stack));
         }
         int percent = Math.round(InfoFormat.protectionAbsorption(armor, epf) * 100.0f);
         return Collections.singletonList(new Line("ARMOR", percent + "%"));

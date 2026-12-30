@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class HudPlacementTest {
     @Test void fillsTheScreenWithoutOverlaps() {
@@ -20,9 +20,9 @@ class HudPlacementTest {
         }
     }
 
-    @Test void fallsBackToTheCornerWhenNothingIsFree() {
+    @Test void findsNothingOnAFullScreen() {
         List<float[]> taken = new ArrayList<>();
         taken.add(new float[] {0, 0, 640, 360});
-        assertArrayEquals(new float[] {4, 4}, HudPlacement.find(80, 20, 640, 360, taken));
+        assertNull(HudPlacement.find(80, 20, 640, 360, taken));
     }
 }

@@ -27,6 +27,8 @@ public abstract class HudModule extends Module {
     private final NumberSetting anchorY;
     private final NumberSetting offsetX;
     private final NumberSetting offsetY;
+    /** True while the element is where it placed itself, false once the user has moved it. */
+    private final BooleanSetting automatic = add(new BooleanSetting("automatic", "Placed automatically", "", false), () -> false);
     public final NumberSetting scale = add(new NumberSetting("scale", "Scale", "Size of the element", 1, 0.5, 3, 0.05, "x"));
     public final ModeSetting font = add(new ModeSetting("font", "Font", "Typeface used by this element", "Pulse", "Minecraft"));
     public final ColorSetting textColor = add(new ColorSetting("textColor", "Text colour", "", Theme.TEXT));
@@ -47,9 +49,18 @@ public abstract class HudModule extends Module {
         this(id, name, description, category, icon, 0, 0, HudPlacement.UNPLACED, HudPlacement.UNPLACED);
     }
 
+    /** Whether the element finds its own place instead of having a fixed default. */
+    public final boolean placesItself() { return offsetX.defaultValue() == HudPlacement.UNPLACED; }
+
     public final boolean isUnplaced() { return offsetX.get() == HudPlacement.UNPLACED && offsetY.get() == HudPlacement.UNPLACED; }
 
-    @Override protected final void beforeEnable() { if (isUnplaced() && mc != null && PulseClient.modules() != null) HudPlacement.place(this); }
+    @Override protected final void beforeEnable() {
+        if (!placesItself() || mc == null || PulseClient.modules() == null) return;
+        // While the client starts, the window does not have its final size yet, so only a missing place is chosen then.
+        if (!isUnplaced() && !(automatic.on() && mc.theWorld != null && HudPlacement.collides(this))) return;
+        HudPlacement.place(this);
+        automatic.set(true);
+    }
 
     /** Unscaled size. With preview, assume sample content so the HUD editor always has something to show. */
     public abstract float width(boolean preview);
@@ -100,6 +111,7 @@ public abstract class HudModule extends Module {
         anchorY.set((double) ay);
         offsetX.set((double) offsetFor(ax, x, screenW, w));
         offsetY.set((double) offsetFor(ay, y, screenH, h));
+        automatic.set(false);
     }
 
     static int anchorFor(float center, float screen) { return center < screen / 3 ? 0 : center > screen * 2 / 3 ? 2 : 1; }

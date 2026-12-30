@@ -70,6 +70,13 @@ class InfoLogicTest {
         assertEquals(4, InfoFormat.fallDamage(8.0f, 0));
     }
 
+    @Test void matchesKnownValuesOfTheGame() {
+        assertEquals(5, InfoFormat.protectionPoints(4));
+        assertEquals(1, InfoFormat.protectionPoints(1));
+        // The same motion gives the well-known 1.25 blocks for a jump of the player.
+        assertEquals(1.252, InfoFormat.horseJumpHeight(0.42), 0.001);
+    }
+
     @Test void horseJumpAndMountSpeedArePositiveAndFinite() {
         assertTrue(Double.isFinite(InfoFormat.horseJumpHeight(0.7)));
         assertTrue(InfoFormat.horseJumpHeight(0.7) > 1.0);

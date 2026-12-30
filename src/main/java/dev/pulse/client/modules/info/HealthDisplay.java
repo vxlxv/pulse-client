@@ -7,6 +7,8 @@ import dev.pulse.client.render.Render2D;
 import dev.pulse.client.render.Theme;
 import dev.pulse.client.setting.ModeSetting;
 
+import java.util.Locale;
+
 public final class HealthDisplay extends HudModule {
     private final ModeSetting unit = add(new ModeSetting("unit", "Unit", "How to show health", "Hearts", "Points"));
 
@@ -14,8 +16,7 @@ public final class HealthDisplay extends HudModule {
         super("health_display", "Health Display", "Health and absorption as a coloured bar", Category.HUD, "heart");
     }
 
-    @Override public boolean hasContent() { return mc.thePlayer != null || previewContent(); }
-    private boolean previewContent() { return false; }
+    @Override public boolean hasContent() { return mc.thePlayer != null; }
     @Override public float width(boolean preview) { return 96; }
     @Override public float height(boolean preview) { return 23; }
 
@@ -27,8 +28,8 @@ public final class HealthDisplay extends HudModule {
         float healthFraction = max <= 0 ? 0 : Math.max(0, Math.min(1, health / max));
         int color = healthFraction > 0.5f ? Colors.mix(Theme.WARNING, Theme.SUCCESS, (healthFraction - 0.5f) * 2)
                 : Colors.mix(Theme.DANGER, Theme.WARNING, healthFraction * 2);
-        String number = unit.is("Hearts") ? String.format("%.1f", (health + absorption) / 2.0f) + " h"
-                : String.format("%.1f", health + absorption) + " pt";
+        String number = unit.is("Hearts") ? String.format(Locale.ROOT, "%.1f", (health + absorption) / 2.0f) + " h"
+                : String.format(Locale.ROOT, "%.1f", health + absorption) + " pt";
         text(number, 6, 4, textColor.argb());
         Render2D.rounded(6, 16, 84, 3, 1.5f, 0x80000000);
         Render2D.rounded(6, 16, 84 * fraction, 3, 1.5f, color);

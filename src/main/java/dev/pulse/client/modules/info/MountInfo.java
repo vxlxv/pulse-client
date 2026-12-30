@@ -18,7 +18,7 @@ public final class MountInfo extends TextHudModule {
     }
 
     @Override protected List<Line> lines(boolean preview) {
-        if (preview && mc.thePlayer == null) {
+        if (preview && (mc.thePlayer == null || mc.thePlayer.ridingEntity == null)) {
             List<Line> sample = new ArrayList<>(3);
             sample.add(new Line("MOUNT", "Horse"));
             sample.add(new Line("HEALTH", "18.0 / 20"));
@@ -26,10 +26,10 @@ public final class MountInfo extends TextHudModule {
             sample.add(new Line("JUMP", "2.8 b"));
             return sample;
         }
-        if (mc.thePlayer == null || !(mc.thePlayer.ridingEntity instanceof Entity)) return Collections.emptyList();
+        if (mc.thePlayer == null || mc.thePlayer.ridingEntity == null) return Collections.emptyList();
         Entity mount = mc.thePlayer.ridingEntity;
         List<Line> lines = new ArrayList<>(4);
-        double speed = InfoFormat.horizontalSpeed(mount.motionX, 0, mount.motionZ);
+        double speed = InfoFormat.horizontalSpeed(mount.posX - mount.prevPosX, 0, mount.posZ - mount.prevPosZ);
         if (mount instanceof EntityHorse) {
             EntityHorse horse = (EntityHorse) mount;
             lines.add(new Line("HEALTH", String.format(Locale.ROOT, "%.1f / %.1f", horse.getHealth(), horse.getMaxHealth())));

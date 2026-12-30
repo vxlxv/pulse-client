@@ -128,6 +128,71 @@
 | [x] | Net Graph | Packets per second in both directions, your ping and pauses in the connection | Tested in singleplayer |
 | [x] | Saturation HUD | Shows your hidden saturation, which decides when you get hungry |  |
 
+### World and appearance (1.1)
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Block Outline | Your own colours for the frame around the block you are looking at |  |
+| [x] | Hand Position | Moves and resizes the item in your hand |  |
+| [x] | Time Changer | Shows the world at a time of day you choose | Only for you, the server keeps its time |
+| [x] | Sky Color | Gives the sky a colour of your choice |  |
+| [x] | FOV Effects | Weakens the change of your field of view when you sprint, have speed or draw a bow |  |
+| [x] | View Bobbing | Choose whether the camera, the hand or neither sways. Needs View Bobbing on in the video settings |  |
+| [x] | Pulse Cape | A cape in your colours. Only you can see it | Only you see it |
+| [x] | Halo and Hat | Puts a glowing ring or a hat on your head in third person. Only you can see it |  |
+| [x] | Own Nametag | Shows your own name above your head in third person |  |
+| [x] | Nametag Style | Background, shadow and size of the names above players and mobs |  |
+| [x] | TNT Timer | Shows above lit TNT how many seconds are left. Assumes the normal fuse of 4 seconds |  |
+| [x] | Chunk Borders | Draws the borders of the chunk you are in |  |
+| [x] | Dropped Item Size | Draws items on the ground larger or smaller |  |
+| [x] | Hide Armor | Shows skins without the armour worn over them |  |
+| [x] | Hide Stuck Arrows | Removes the arrows that stick in players after a hit |  |
+| [x] | Entity Distance | Skips distant mobs, items and decorations for more FPS. Players are always drawn |  |
+| [x] | Hide Beacon Beams | Removes the light beams of beacons, all of them or only near ones |  |
+| [x] | Entity Shadows | Makes the round shadows under players, mobs and items weaker or darker |  |
+| [x] | Hit Particles | Adds particles of your choice to everything you attack. Damage is not changed |  |
+
+### Inventory, alerts and menus (1.1)
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Paper Doll | A small picture of your player with armour and held item |  |
+| [x] | Inventory HUD | Shows the 27 slots of your inventory without opening it |  |
+| [x] | Inventory Search | Press Ctrl+F in a chest or inventory to find items. Everything else is darkened | Ctrl+F |
+| [x] | Food Values | Tooltips of food show how much hunger and saturation it restores |  |
+| [x] | Item Details | Adds durability, amounts and technical details to item tooltips |  |
+| [x] | Block Counter | Next to the crosshair: how many blocks of the kind in your hand you have left |  |
+| [x] | Armor Alert | Warns you before armour or the item in your hand breaks |  |
+| [x] | Heartbeat | Plays a heartbeat while you are low on health, faster the fewer hearts are left |  |
+| [x] | Potion Alert | Tells you when a potion effect is about to end |  |
+| [x] | Pickup Log | Lists the items you just picked up |  |
+| [x] | Menu Background | Colour and darkness behind inventories and menus in the game |  |
+| [x] | Disconnect Confirmation | Asks for a second click before you leave a server |  |
+| [x] | Drop Protection | Valuable items in your hand are dropped only if you press the key twice | Only holds back your own key press |
+| [x] | Sound Filter | Silences the kinds of sounds you choose |  |
+| [x] | Vanilla HUD | Hides parts of Minecraft's own display, for example when a Pulse element shows the same |  |
+| [x] | Server TPS | How smoothly the server runs, estimated from its time updates. 20 is full speed | An estimate, tested in singleplayer |
+
+### Information displays (1.1)
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Day Counter | The current Minecraft day and optional world played time |  |
+| [x] | Light Level | Block and sky light at your feet |  |
+| [x] | Chunk Information | Your position inside and coordinates of the chunk | Hidden while coordinates are hidden |
+| [x] | Rotation Display | Your yaw and pitch |  |
+| [x] | Server Display | The current server address or Singleplayer | Hidden in Stream Mode |
+| [x] | Player Count | The number of real entries in the tab list |  |
+| [x] | Inventory Space | Free slots in your 36-slot inventory |  |
+| [x] | Health Display | Health and absorption as a coloured bar |  |
+| [x] | Armor Protection | Ordinary attack damage absorbed by armor |  |
+| [x] | Experience Information | Level, points to next level and experience bar |  |
+| [x] | Real-World Clock | Your computer's real-world time |  |
+| [x] | Block Information | The block under the crosshair, the tool it needs and whether yours is right | Does not show mining progress |
+| [x] | Fall Distance | Current fall distance and expected damage |  |
+| [x] | Mount Information | Stats for a ridden horse, boat or minecart |  |
+| [x] | Weather and Moon | Current weather and moon phase |  |
+
 ### Minigames
 
 | | Feature | What it does | Notes |
@@ -155,6 +220,10 @@ Both are optional and off by default.
 **Spotify.** Enable the module, open Pulse menu > Spotify and sign in. The login happens in your browser (OAuth with PKCE), so Pulse never sees your password and needs no client secret. The refresh token is stored in `pulse/spotify.token`, encrypted for your Windows user. Pulse's Spotify app is in Spotify's development mode, which only admits accounts its owner has added. Everybody else can use an own app: create one at developer.spotify.com/dashboard, register the redirect URI `http://127.0.0.1:43821/callback`, and enter its client ID through "Use my own Spotify app".
 
 **Discord.** Enable the module while the Discord app is running. The server address is shown only if you turn that on, and never in Stream Mode. Another application ID can be set to show another name.
+
+## Automatic updates
+
+Once per start the client asks GitHub for the latest release. A newer JAR is downloaded in the background, checked against its published checksum and installed when the game closes. Pulse menu > Settings > Automatic updates switches this off. Nothing about you is sent.
 
 ## Known limits
 

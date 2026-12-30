@@ -14,6 +14,10 @@ Claude owns the architecture, reviews and integration. OpenAI Codex received fiv
 
 GitHub Copilot wrote the 13 minigame modules and their statistics page ([brief](tasks/F-minigames.md)), 13 of the 32 new modules. The first round was sent back with 16 points. The second was merged, after which Claude corrected the recognition of own purchases, teams without a bed, leaving and rejoining, forged chat lines and displays outside a game. Claude wrote the other 19 modules, the launcher and the setup.
 
+## 1.1
+
+GitHub Copilot wrote the 15 information modules ([brief](tasks/G-info.md)), 15 of the 50 new modules. In review Claude corrected the horse jump height, the Protection formula, the mount speed, blocks without an item, and rewrote Block Information. Claude wrote the other 35 modules and both updaters.
+
 The delivered state of the Codex tasks is kept on the branches `codex/*`.
 
 ## Integration checklist, per task

@@ -9,10 +9,14 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class PickupLog extends HudModule {
     private static final int ROW = 18;
@@ -35,29 +39,49 @@ public final class PickupLog extends HudModule {
     }
 
     private final List<Entry> entries = new ArrayList<>();
+    /** Sizes of the stacks nearby. In singleplayer, client and server share the stack, which is already empty when it is collected. */
+    private final Map<Integer, Integer> sizes = new HashMap<>();
 
     public PickupLog() {
         super("pickup_log", "Pickup Log", "Lists the items you just picked up", Category.HUD, "clipboard-list");
         instance = this;
     }
 
-    @Override protected void onDisable() { entries.clear(); }
+    @Override protected void onDisable() {
+        entries.clear();
+        sizes.clear();
+    }
+
+    @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || mc.thePlayer == null) return;
+        Map<Integer, Integer> nearby = new HashMap<>();
+        for (EntityItem item : mc.theWorld.getEntitiesWithinAABB(EntityItem.class, mc.thePlayer.getEntityBoundingBox().expand(6, 6, 6))) {
+            int size = item.getEntityItem().stackSize;
+            nearby.put(item.getEntityId(), size > 0 ? size : sizes.getOrDefault(item.getEntityId(), 0));
+        }
+        sizes.clear();
+        sizes.putAll(nearby);
+    }
 
     /** Called when the server says that somebody collected an entity. */
     public static void collected(Entity item, Entity collector) {
         if (instance == null || !instance.isEnabled() || !(item instanceof EntityItem) || collector != mc.thePlayer) return;
-        instance.add(((EntityItem) item).getEntityItem());
+        ItemStack stack = ((EntityItem) item).getEntityItem();
+        int count = stack.stackSize > 0 ? stack.stackSize : instance.sizes.getOrDefault(item.getEntityId(), 0);
+        if (count > 0) instance.add(stack, count);
     }
 
-    private void add(ItemStack stack) {
+    private void add(ItemStack stack, int count) {
         long now = System.currentTimeMillis();
         for (Entry entry : entries) {
             if (!entry.stack.isItemEqual(stack) || !ItemStack.areItemStackTagsEqual(entry.stack, stack)) continue;
-            entry.count += stack.stackSize;
+            entry.count += count;
             entry.at = now;
             return;
         }
-        entries.add(new Entry(stack.copy(), stack.stackSize, now));
+        ItemStack shown = stack.copy();
+        shown.stackSize = 1;
+        entries.add(new Entry(shown, count, now));
     }
 
     private List<Entry> visible(boolean preview) {

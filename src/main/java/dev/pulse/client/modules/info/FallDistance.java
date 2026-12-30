@@ -7,8 +7,10 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public final class FallDistance extends TextHudModule {
     private float lastDistance;
@@ -34,8 +36,8 @@ public final class FallDistance extends TextHudModule {
     }
 
     @Override protected List<Line> lines(boolean preview) {
-        if (preview && mc.thePlayer == null) {
-            java.util.ArrayList<Line> sample = new java.util.ArrayList<>(2);
+        if (preview && (mc.thePlayer == null || mc.thePlayer.fallDistance <= 0)) {
+            ArrayList<Line> sample = new ArrayList<>(2);
             sample.add(new Line("FALL", "8.0"));
             sample.add(new Line("DMG", "5 h"));
             return sample;
@@ -48,9 +50,9 @@ public final class FallDistance extends TextHudModule {
         PotionEffect jump = mc.thePlayer.getActivePotionEffect(Potion.jump);
         int amplifier = jump == null ? -1 : jump.getAmplifier();
         int damage = InfoFormat.fallDamage(shown, amplifier);
-        java.util.ArrayList<Line> lines = new java.util.ArrayList<>(2);
-        lines.add(new Line("FALL", String.format("%.1f", shown)));
-        lines.add(new Line("DMG", String.format("%.1f h", damage / 2.0f)));
+        ArrayList<Line> lines = new ArrayList<>(2);
+        lines.add(new Line("FALL", String.format(Locale.ROOT, "%.1f", shown)));
+        lines.add(new Line("DMG", String.format(Locale.ROOT, "%.1f h", damage / 2.0f)));
         return lines;
     }
 }

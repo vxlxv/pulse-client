@@ -23,6 +23,7 @@ import dev.pulse.client.ui.screen.PulseMenuScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiDisconnected;
+import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.settings.KeyBinding;
@@ -241,7 +242,7 @@ public final class SmokeTest {
     /** At Full HD with automatic GUI scale, no two HUD elements may cover each other by default. */
     private void checkDefaultPositions() {
         List<HudModule> elements = new ArrayList<>();
-        for (Module module : PulseClient.modules().all()) if (module instanceof HudModule && !((HudModule) module).isUnplaced()) elements.add((HudModule) module);
+        for (Module module : PulseClient.modules().all()) if (module instanceof HudModule && !((HudModule) module).placesItself()) elements.add((HudModule) module);
         for (int i = 0; i < elements.size(); i++) {
             HudModule a = elements.get(i);
             for (HudModule b : elements.subList(i + 1, elements.size())) {
@@ -461,6 +462,7 @@ public final class SmokeTest {
     /** A real fight with a zombie, then the camera and item effects. */
     private static void only(String... ids) {
         List<String> wanted = Arrays.asList(ids);
+        for (Module module : PulseClient.modules().all()) module.setEnabled(false);
         for (Module module : PulseClient.modules().all()) module.setEnabled(wanted.contains(module.id()));
         for (String id : ids) if (PulseClient.modules().get(id) == null) throw new IllegalStateException(id);
     }
@@ -479,14 +481,20 @@ public final class SmokeTest {
                 for (Object entity : new ArrayList<>(world.loadedEntityList)) if (entity instanceof EntityLiving || entity instanceof EntityItem) ((Entity) entity).setDead();
                 player.inventory.mainInventory[7] = new ItemStack(Blocks.wool, 12, 10);
                 world.setBlockState(new BlockPos(player.posX, player.posY, player.posZ + 2), Blocks.gold_block.getDefaultState());
+                EntityItem diamonds = new EntityItem(world, player.posX, player.posY, player.posZ, new ItemStack(Items.diamond, 3));
+                diamonds.setPickupDelay(10);
                 EntityTNTPrimed tnt = new EntityTNTPrimed(world, player.posX - 2, player.posY, player.posZ + 4, player);
                 tnt.fuse = 70;
                 world.spawnEntityInWorld(tnt);
-                world.spawnEntityInWorld(new EntityItem(world, player.posX, player.posY, player.posZ, new ItemStack(Items.diamond, 3)));
+                world.spawnEntityInWorld(diamonds);
             });
         });
         step(30, () -> check(((HudModule) PulseClient.modules().get("pickup_log")).hasContent(), "pickup_log did not notice the diamonds"));
+        step(0, this::checkPlaces);
         shot("80-scene");
+        step(5, () -> onServer(player -> {
+            for (Object entity : new ArrayList<>(player.worldObj.loadedEntityList)) if (entity instanceof EntityTNTPrimed) ((Entity) entity).setDead();
+        }));
         step(20, () -> {
             check(((HudModule) PulseClient.modules().get("server_tps")).hasContent(), "server_tps has no data");
             check(Math.abs(mc.theWorld.getCelestialAngle(0) - mc.theWorld.provider.calculateCelestialAngle(13000, 0)) < 0.001, "time_changer does not change the sky");
@@ -495,6 +503,13 @@ public final class SmokeTest {
             mc.thePlayer.rotationPitch = 10;
         });
         shot("81-cape");
+        step(20, () -> {
+            only("day_counter", "light_level", "chunk_info", "rotation", "server_address", "player_count", "inventory_space", "health_display", "protection_display", "xp_info", "real_time", "target_block", "weather_info");
+            mc.gameSettings.thirdPersonView = 0;
+            mc.thePlayer.rotationPitch = 30;
+        });
+        step(0, this::checkPlaces);
+        shot("84-information");
         step(20, () -> {
             only("hide_armor", "stuck_arrows", "halo", "own_nametag", "entity_distance");
             for (Setting<?> option : PulseClient.modules().get("halo").settings()) if (option.id().equals("style")) ((ModeSetting) option).set("Hat");
@@ -528,6 +543,19 @@ public final class SmokeTest {
             mc.displayGuiScreen(null);
             for (Module module : PulseClient.modules().all()) module.setEnabled(true);
         });
+    }
+
+    /** Elements that place themselves must not cover each other. */
+    private void checkPlaces() {
+        float w = new ScaledResolution(mc).getScaledWidth();
+        float h = new ScaledResolution(mc).getScaledHeight();
+        List<HudModule> shown = new ArrayList<>();
+        for (Module module : PulseClient.modules().all()) if (module.isEnabled() && module instanceof HudModule) shown.add((HudModule) module);
+        for (HudModule a : shown) for (HudModule b : shown) {
+            boolean apart = a == b || a.x(w, true) + a.width(true) <= b.x(w, true) || b.x(w, true) + b.width(true) <= a.x(w, true)
+                    || a.y(h, true) + a.height(true) <= b.y(h, true) || b.y(h, true) + b.height(true) <= a.y(h, true);
+            check(apart, a.id() + " was placed on " + b.id());
+        }
     }
 
     private static Setting<?> setting(String module, String id) {

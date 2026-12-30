@@ -20,27 +20,44 @@ final class HudPlacement {
         ScaledResolution screen = new ScaledResolution(Minecraft.getMinecraft());
         float w = screen.getScaledWidth();
         float h = screen.getScaledHeight();
+        float width = element.width(true) * element.scale.asFloat();
+        float height = element.height(true) * element.scale.asFloat();
+        // Elements that are switched off keep their place if there is enough room.
+        float[] place = find(width, height, w, h, taken(element, w, h, true));
+        if (place == null) place = find(width, height, w, h, taken(element, w, h, false));
+        if (place == null) place = new float[] {MARGIN, MARGIN};
+        element.moveTo(place[0], place[1], w, h);
+    }
+
+    /** Whether the element would cover another one that is switched on. */
+    static boolean collides(HudModule element) {
+        ScaledResolution screen = new ScaledResolution(Minecraft.getMinecraft());
+        float w = screen.getScaledWidth();
+        float h = screen.getScaledHeight();
+        return !isFree(element.x(w, true), element.y(h, true), element.width(true) * element.scale.asFloat(), element.height(true) * element.scale.asFloat(), taken(element, w, h, false));
+    }
+
+    private static List<float[]> taken(HudModule element, float w, float h, boolean withDisabled) {
         List<float[]> taken = new ArrayList<>();
         for (Module module : PulseClient.modules().all()) {
-            if (module == element || !module.isEnabled() || !(module instanceof HudModule)) continue;
+            if (module == element || !(module instanceof HudModule) || ((HudModule) module).isUnplaced() || !withDisabled && !module.isEnabled()) continue;
             HudModule other = (HudModule) module;
             taken.add(new float[] {other.x(w, true), other.y(h, true), other.width(true) * other.scale.asFloat(), other.height(true) * other.scale.asFloat()});
         }
         // Crosshair, hotbar with hearts, and the open chat stay free.
         taken.add(new float[] {w / 2 - 70, h / 2 - 50, 140, 100});
         taken.add(new float[] {w / 2 - 95, h - 60, 190, 60});
-        float[] place = find(element.width(true) * element.scale.asFloat(), element.height(true) * element.scale.asFloat(), w, h, taken);
-        element.moveTo(place[0], place[1], w, h);
+        return taken;
     }
 
-    /** Searches down the left edge, then the right edge, then inwards. Rectangles are x, y, width, height. */
+    /** Searches down the left edge, then the right edge, then inwards. Rectangles are x, y, width, height. Null if nothing is free. */
     static float[] find(float w, float h, float screenW, float screenH, List<float[]> taken) {
         for (float inset = MARGIN; inset <= (screenW - w) / 2; inset += STEP) {
             for (float x : new float[] {inset, screenW - inset - w}) {
                 for (float y = MARGIN; y + h <= screenH - MARGIN; y += STEP) if (isFree(x, y, w, h, taken)) return new float[] {x, y};
             }
         }
-        return new float[] {MARGIN, MARGIN};
+        return null;
     }
 
     private static boolean isFree(float x, float y, float w, float h, List<float[]> taken) {
