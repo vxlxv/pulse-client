@@ -1,5 +1,6 @@
 package dev.pulse.client.hud;
 
+import dev.pulse.client.PulseClient;
 import dev.pulse.client.module.Category;
 import dev.pulse.client.module.Module;
 import dev.pulse.client.render.Fonts;
@@ -40,6 +41,15 @@ public abstract class HudModule extends Module {
         this.offsetX = add(new NumberSetting("offsetX", "Offset X", "", offsetX, -4000, 4000, 0.25), () -> false);
         this.offsetY = add(new NumberSetting("offsetY", "Offset Y", "", offsetY, -4000, 4000, 0.25), () -> false);
     }
+
+    /** An element without a place of its own: it takes the first free one when it is switched on. */
+    protected HudModule(String id, String name, String description, Category category, String icon) {
+        this(id, name, description, category, icon, 0, 0, HudPlacement.UNPLACED, HudPlacement.UNPLACED);
+    }
+
+    public final boolean isUnplaced() { return offsetX.get() == HudPlacement.UNPLACED && offsetY.get() == HudPlacement.UNPLACED; }
+
+    @Override protected final void beforeEnable() { if (isUnplaced() && mc != null && PulseClient.modules() != null) HudPlacement.place(this); }
 
     /** Unscaled size. With preview, assume sample content so the HUD editor always has something to show. */
     public abstract float width(boolean preview);

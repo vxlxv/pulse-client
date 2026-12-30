@@ -46,6 +46,9 @@ public abstract class Module extends SettingGroup {
     /** Extra search terms for the mod menu. */
     public String[] keywords() { return new String[0]; }
 
+    /** For base classes; modules override {@link #onEnable()}. */
+    protected void beforeEnable() { }
+
     protected void onEnable() { }
 
     protected void onDisable() { }
@@ -68,6 +71,7 @@ public abstract class Module extends SettingGroup {
 
     final void applyState(boolean enable) {
         enabled = enable;
+        if (enable) beforeEnable();
         if (enable) onEnable();
         else onDisable();
     }

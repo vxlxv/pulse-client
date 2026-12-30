@@ -37,6 +37,11 @@ public abstract class TextHudModule extends HudModule {
         super(id, name, description, category, icon, anchorX, anchorY, offsetX, offsetY);
     }
 
+    /** An element that takes the first free place when it is switched on. */
+    protected TextHudModule(String id, String name, String description, Category category, String icon) {
+        super(id, name, description, category, icon);
+    }
+
     /** Lines to show now. With preview, return sample lines if there is no live data. */
     protected abstract List<Line> lines(boolean preview);
 

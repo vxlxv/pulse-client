@@ -236,7 +236,7 @@ public final class SmokeTest {
     /** At Full HD with automatic GUI scale, no two HUD elements may cover each other by default. */
     private void checkDefaultPositions() {
         List<HudModule> elements = new ArrayList<>();
-        for (Module module : PulseClient.modules().all()) if (module instanceof HudModule) elements.add((HudModule) module);
+        for (Module module : PulseClient.modules().all()) if (module instanceof HudModule && !((HudModule) module).isUnplaced()) elements.add((HudModule) module);
         for (int i = 0; i < elements.size(); i++) {
             HudModule a = elements.get(i);
             for (HudModule b : elements.subList(i + 1, elements.size())) {
