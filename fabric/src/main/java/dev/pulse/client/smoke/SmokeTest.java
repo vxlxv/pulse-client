@@ -144,11 +144,23 @@ public final class SmokeTest {
 
     private void planMenus() {
         shot("01-main-menu");
+        // Pages of modules that are off do not exist, so everything is on for a moment.
+        List<Module> wereOff = new ArrayList<>();
+        step(1, () -> {
+            for (Module module : PulseClient.modules().all()) if (!module.isEnabled()) wereOff.add(module);
+            all(true);
+        });
         int index = 0;
         for (MenuPage page : PulseClient.pages()) {
-            step(4, () -> mc.setScreen(new PulseMenuScreen(null, page)));
+            step(4, () -> {
+                check(page.isAvailable(), "the page " + page.title() + " is missing although its module is on");
+                mc.setScreen(new PulseMenuScreen(null, page));
+            });
             shot("page-" + index++ + "-" + page.title().toLowerCase(Locale.ROOT).replace(' ', '-'));
         }
+        step(1, () -> {
+            for (Module module : wereOff) module.setEnabled(false);
+        });
     }
 
     private void planHud() {

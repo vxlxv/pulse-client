@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-30)
+
+- **Minecraft 1.21.11** on Fabric, with all 139 modules, the same menus and automatic updates. Works with Sodium and Iris
+- The launcher lets you choose between 1.8.9 and 1.21.11. Each has its own worlds, settings and mods, and the mod search follows the choice
+- New for 1.21.11: the crosshair can show the attack cooldown. What differs between the versions is listed in docs/FEATURES.md
+
 ## 1.1.0 (2026-12-30)
 
 - The launcher updates itself and the client when it starts. Launcher 1.0.0 cannot do this yet: run the new setup once

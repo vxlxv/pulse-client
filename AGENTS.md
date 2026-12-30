@@ -2,6 +2,7 @@
 
 Minecraft 1.8.9, Forge 11.15.1.2318, MCP stable_22 names, Mixin 0.7.11, **Java 8** (no `var`, `List.of`, `HttpClient`, `String.isBlank`).
 
+- `fabric/` is the 1.21.11 client: Java 21, Mojang names, sources in `../mcsrc-1.21.11`, own `gradlew`. The rules below apply there too.
 - Decompiled Minecraft and Forge sources: `../mcsrc` beside the worktree. Check every signature there instead of guessing.
 - Compile with `.\agent-build.cmd compileJava`, test with `.\agent-build.cmd test`. Each takes about a minute; allow 5. Run one build at a time. Do not launch the game; the lead runs the smoke test.
 - Touch only the files your task owns. If you need a change elsewhere, describe it in your report. Do not commit; the lead commits.

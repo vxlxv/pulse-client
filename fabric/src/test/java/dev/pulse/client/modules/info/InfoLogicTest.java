@@ -66,10 +66,12 @@ class InfoLogicTest {
 
     @Test void fallDamageIncludesJumpBoostAndBorders() {
         // LivingEntity.calculateFallDamage: floor((fallDistance + 1e-6 - safeDistance) * fallDamageMultiplier).
-        assertEquals(4, InfoFormat.fallDamage(3.0f, -1, 1));
-        assertEquals(9, InfoFormat.fallDamage(8.0f, -1, 1));
-        assertEquals(4, InfoFormat.fallDamage(4.0f, 0, 1));
-        assertEquals(8, InfoFormat.fallDamage(8.0f, 0, 1));
+        assertEquals(0, InfoFormat.fallDamage(3, 3, 1));
+        assertEquals(5, InfoFormat.fallDamage(8, 3, 1));
+        // Jump Boost I adds one block to the safe distance.
+        assertEquals(0, InfoFormat.fallDamage(4, 4, 1));
+        assertEquals(4, InfoFormat.fallDamage(8, 4, 1));
+        assertEquals(2, InfoFormat.fallDamage(8, 3, 0.5));
     }
 
     @Test void matchesKnownValuesOfTheGame() {

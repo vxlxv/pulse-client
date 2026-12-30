@@ -18,6 +18,10 @@ GitHub Copilot wrote the 13 minigame modules and their statistics page ([brief](
 
 GitHub Copilot wrote the 15 information modules ([brief](tasks/G-info.md)), 15 of the 50 new modules. In review Claude corrected the horse jump height, the Protection formula, the mount speed, blocks without an item, and rewrote Block Information. Claude wrote the other 35 modules and both updaters.
 
+## 1.2
+
+Claude wrote the 1.21.11 client and the version choice in the launcher. GitHub Copilot carried over the unit tests of the modules ([brief](tasks/H-fabric-tests.md)), 12 test classes with about 1100 lines. In review Claude removed two tests that checked nothing and corrected the inputs for fall damage, saturation and render statistics.
+
 The delivered state of the Codex tasks is kept on the branches `codex/*`.
 
 ## Integration checklist, per task

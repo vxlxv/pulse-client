@@ -1,5 +1,7 @@
 # Features
 
+All 139 modules exist for Minecraft 1.8.9 and 1.21.11. Where they differ is listed under [Differences on 1.21.11](#differences-on-12111).
+
 `[x]` implemented and tested in the game · `[/]` implemented, part of it not testable without a real server · `[!]` implemented, needs external access to be tested
 
 ## Core
@@ -212,6 +214,22 @@
 | [/] | Duels Stats | Counted from the games you play with Pulse |  |
 
 The minigame displays read the English sidebar and chat wording used by Hypixel. They were tested in the game against imitated sidebars and chat lines, not on a real server; other wording is not recognised. Statistics count only games played with Pulse, because Hypixel does not allow API keys in public mods. A game you leave counts as lost after three minutes or when you join the next one.
+
+## Differences on 1.21.11
+
+| Module | On 1.21.11 |
+|---|---|
+| 1.7 Animations | Swinging while using items, a steady hand that does not sink after an attack, red armour. No block hitting, because swords cannot block; sneaking is already smooth. The attack cooldown itself stays |
+| Crosshair | Can show a bar until the next hit has full strength |
+| Item Cooldown Indicator | Also shows the game's own item cooldowns |
+| Light Level | Warns at block light 0, where monsters spawn since 1.18 |
+| Armor Protection, Auto Armor | Count armour toughness; the protection depends on the damage of the hit, which is a setting |
+| Fall Distance | Uses the game's attributes, so Jump Boost and enchantments count |
+| TNT Timer | Knows the real fuse from the server |
+| Waypoints | Work in every dimension, including those of data packs |
+| Sound Filter | Same groups, modern sound names |
+| Dynamic Lights, Fullbright, Block Outline, Hitboxes | Also work with Sodium and Iris. Not tested with a shader pack switched on |
+| Toggle Sneak, Toggle Sprint | Step back when the game's own toggle option is on |
 
 ## Setting up the integrations
 

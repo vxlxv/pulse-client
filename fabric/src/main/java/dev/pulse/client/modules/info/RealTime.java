@@ -15,7 +15,7 @@ public final class RealTime extends TextHudModule {
     private final BooleanSetting date = add(new BooleanSetting("date", "Date", "Include the calendar date", false));
 
     public RealTime() {
-        super("real_time", "Real-Level Clock", "Your computer's real-world time", Category.HUD, "clock");
+        super("real_time", "Real-World Clock", "Your computer's real-world time", Category.HUD, "clock");
     }
 
     @Override protected List<Line> lines(boolean preview) {

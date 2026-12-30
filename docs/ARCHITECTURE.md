@@ -2,6 +2,8 @@
 
 ## Platform
 
+This file describes the 1.8.9 client; what differs on 1.21.11 has its own section.
+
 Minecraft 1.8.9, Forge 11.15.1.2318, Java 8, MCP stable_22, Mixin 0.7.11 (shaded into the JAR). Built with Essential's Loom 0.10 on Gradle 8.8. 1.8.9 is the standard PvP version and Forge its best-supported loader.
 
 ## Packages (`dev.pulse.client`)
@@ -30,13 +32,19 @@ Minecraft 1.8.9, Forge 11.15.1.2318, Java 8, MCP stable_22, Mixin 0.7.11 (shaded
 - **Privacy:** everything identifying passes through `Privacy.get()`; Stream Mode installs the policy.
 - **Threads:** `Tasks.io()` (one, ordered) and `Tasks.network()` (two). Nothing else creates threads without cleaning up.
 
-## Porting to another Minecraft version
+## The 1.21.11 client
 
-`setting`, `module`, `config` and most of `ui` do not depend on the game version. `render`, `hud`, `service`, the mixins and individual modules do. A port replaces those behind the same class names.
+`fabric/` is a separate project with the same packages and class names: Fabric Loader, Fabric API, Mojang mappings, Java 21. The two do not share source files, because 1.8.9 needs Java 8 and nearly every class outside `setting`, `config` and the pure logic touches the game. A fix in one usually belongs into the other too.
+
+- **Events:** a small event bus of its own with the events the modules know; `event/GameEvents` feeds it from Fabric's callbacks, mixins do the rest.
+- **Drawing:** the game collects the interface first and draws it later, so there are no direct OpenGL calls. Shapes in the world go through `render/WorldShapes`.
+- **Light, sky and weather** act on the client's own copy of the environment attributes; the server's values stay untouched.
 
 ## Performance
 
 Measured by `./smoke.sh release` (frame limit off, 854x480, superflat world, Intel HD 530): median frame time 6.7 ms with all modules off, 6.7 ms with the defaults, 8.1 ms with every module on. With OptiFine: 4.9, 4.8 and 6.2 ms. Differences below about 0.3 ms are noise.
+
+1.21.11, measured by `./smoke.sh speed` in `fabric/` on the same computer, development client: about 5 ms with all modules off and with the defaults, 8.2 ms with every module on.
 
 ## Integrations
 

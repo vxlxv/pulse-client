@@ -65,14 +65,14 @@ class HudLogicTest {
     }
 
     @Test void parsesVanillaDebugText() {
-        // 1.21.11 exposes the same entity statistic with an E: prefix.
-        assertEquals("120 / 5000", RenderInfo.ratio("E: 120/5000 (s) D: 8, L: 0, pC: 000"));
+        assertEquals("120 / 5000", RenderInfo.ratio("E: 120/5000, SD: 8"));
         assertEquals("?", RenderInfo.ratio("Chunks"));
     }
 
     @Test void saturationIsLimitedByFood() {
         // FoodProperties.saturation is an absolute value in 1.21.11.
-        assertEquals(6.8f, SaturationHud.afterEating(12, 6, 8, 0.8f), 1e-4);
-        assertEquals(12.8f, SaturationHud.afterEating(18, 12, 8, 0.8f), 1e-4);
+        assertEquals(18.8f, SaturationHud.afterEating(12, 6, 8, 12.8f), 1e-4);
+        assertEquals(20, SaturationHud.afterEating(18, 12, 8, 12.8f), 1e-4);
+        assertEquals(14, SaturationHud.afterEating(6, 5, 8, 12.8f), 1e-4);
     }
 }

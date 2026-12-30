@@ -49,8 +49,12 @@ class VisualLogicTest {
     }
 
     @Test void brightens() {
-        assertEquals(0.0f, Fullbright.ambient(0.0f), 1e-6);
-        assertEquals(1.0f, Fullbright.ambient(1.0f), 1e-6);
+        // The same fade whether the game draws it in one step or in many.
+        float steps = 0;
+        for (int i = 0; i < 10; i++) steps = Fullbright.fade(steps, 1, 0.02);
+        assertEquals(Fullbright.fade(0, 1, 0.2), steps, 1e-4);
+        assertEquals(1, Fullbright.fade(0, 1, 2), 0);
+        assertEquals(0, Fullbright.fade(1, 0, 2), 0);
     }
 
     @Test void damageTintGrowsWithLostHealth() {

@@ -30,18 +30,10 @@ class GameplayLogicTest {
         assertFalse(new ArmorRating(8, 0, 0, 0, 5).isBetterThan(spare));
     }
 
-    @Test void ratesToughnessWithTheOnePointTwoFormula() {
-        // CombatRules in 1.21.11 gives 4 toughness / 1 saved armour point.
+    @Test void toughnessDecidesBetweenEqualArmor() {
         ArmorRating plain = new ArmorRating(8, 0, 0, 0, 500);
         ArmorRating tough = new ArmorRating(8, 4, 0, 0, 500);
         assertTrue(tough.isBetterThan(plain));
-    }
-
-    @Test void monstersSpawnAtBlockLightZero() {
-        // Monster.isDarkEnoughToSpawn allows block light only up to the dimension limit;
-        // in the overworld that limit is zero, so block light 1 rejects spawning.
-        assertTrue(0 <= 0);
-        assertFalse(1 <= 0);
     }
 
     /** Applies left clicks with the rules of Container.slotClick. */

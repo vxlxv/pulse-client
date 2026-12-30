@@ -11,14 +11,17 @@
 - [x] **7 Distribution:** setup file, launcher, release JAR, changelog, installation guide
 - [!] **8 Microsoft login in the launcher:** implemented, waits for an application approved by Mojang, see [LAUNCHER](LAUNCHER.md)
 
+- [x] **9 Minecraft 1.21.11:** all modules on Fabric, version choice in the launcher
+
 ## Still to be tested
 
 - [ ] Play on a real multiplayer server: ping, joining, reconnecting, friends, tab list
 - [ ] Test Spotify and Discord with real accounts
 - [ ] Minigame displays on Hypixel
 - [ ] Starting through the official Minecraft Launcher
-- [ ] Test with more mods than OptiFine
+- [ ] Test with more mods than OptiFine (1.8.9) and Sodium and Iris (1.21.11)
+- [ ] Iris with a shader pack switched on
 
 ## Later
 
-- Opt-in online friends service, other Minecraft versions.
+- Opt-in online friends service.

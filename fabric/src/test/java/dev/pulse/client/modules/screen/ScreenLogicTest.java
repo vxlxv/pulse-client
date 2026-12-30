@@ -8,7 +8,6 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.regex.Pattern;
-import net.minecraft.world.food.FoodProperties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -87,9 +86,4 @@ class ScreenLogicTest {
         assertFalse(InventorySearch.matches("bow", Arrays.asList("Sword")));
     }
 
-    @Test void foodValues() {
-        // 1.21.11 FoodProperties stores absolute saturation; 0.8 is not multiplied by nutrition.
-        FoodProperties food = new FoodProperties(8, 0.8f, false);
-        assertEquals(0.8f, food.saturation(), 1e-4);
-    }
 }
