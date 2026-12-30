@@ -39,6 +39,7 @@ function addInstallation(root, minecraftFolder, memoryMb) {
         created: data.profiles?.[PROFILE]?.created || now,
         gameDir: files.game,
         icon: 'Diamond_Block',
+        javaDir: files.javaExe,
         javaArgs: `-Xmx${memoryMb}M -XX:+UseG1GC`,
         lastUsed: now,
         lastVersionId: versionInfo.id,

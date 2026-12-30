@@ -1,5 +1,6 @@
 package dev.pulse.client.mixin.visual;
 
+import dev.pulse.client.modules.scene.HandPosition;
 import dev.pulse.client.modules.visual.LowFire;
 import dev.pulse.client.modules.visual.OldAnimations;
 import net.minecraft.client.renderer.ItemRenderer;
@@ -25,4 +26,10 @@ public abstract class ItemRendererMixin {
 
     @ModifyArg(method = "renderItemInFirstPerson", index = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemRenderer;transformFirstPersonItem(FF)V"))
     private float pulse$swingWhileUsing(float swing) { return OldAnimations.swing(swing, pulse$partialTicks); }
+
+    @Inject(method = "renderItemInFirstPerson", at = @At(value = "INVOKE", ordinal = 0, shift = At.Shift.AFTER, target = "Lnet/minecraft/client/renderer/GlStateManager;pushMatrix()V"))
+    private void pulse$moveHand(float partialTicks, CallbackInfo ci) { HandPosition.move(); }
+
+    @Inject(method = "transformFirstPersonItem", at = @At("RETURN"))
+    private void pulse$resizeItem(float equipProgress, float swingProgress, CallbackInfo ci) { HandPosition.resize(); }
 }

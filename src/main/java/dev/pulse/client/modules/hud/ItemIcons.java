@@ -9,12 +9,12 @@ import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.item.ItemStack;
 
 /** Draws item icons inside HUD elements and restores the GL state the vanilla item renderer changes. */
-final class ItemIcons {
+public final class ItemIcons {
     static final int SIZE = 16;
 
     private ItemIcons() { }
 
-    static void draw(ItemStack stack, float x, float y) {
+    public static void draw(ItemStack stack, float x, float y) {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0);
         GlStateManager.enableRescaleNormal();
@@ -31,7 +31,7 @@ final class ItemIcons {
     }
 
     /** Remaining durability in 0..1; 1 for items that cannot break. */
-    static float condition(ItemStack stack) {
+    public static float condition(ItemStack stack) {
         return stack.isItemStackDamageable() ? 1 - stack.getItemDamage() / (float) stack.getMaxDamage() : 1;
     }
 

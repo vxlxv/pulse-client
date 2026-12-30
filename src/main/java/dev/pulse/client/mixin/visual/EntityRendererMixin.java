@@ -1,5 +1,6 @@
 package dev.pulse.client.mixin.visual;
 
+import dev.pulse.client.modules.scene.ViewBobbing;
 import dev.pulse.client.modules.visual.DamageTilt;
 import dev.pulse.client.modules.visual.Freelook;
 import dev.pulse.client.modules.visual.Fullbright;
@@ -77,4 +78,12 @@ public abstract class EntityRendererMixin {
 
     @Redirect(method = "orientCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getEyeHeight()F"))
     private float pulse$eyeHeight(Entity entity) { return OldAnimations.eyeHeight(entity, entity.getEyeHeight()); }
+
+    @Shadow protected abstract void setupViewBobbing(float partialTicks);
+
+    @Redirect(method = "setupCameraTransform", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/EntityRenderer;setupViewBobbing(F)V"))
+    private void pulse$cameraBobbing(EntityRenderer renderer, float partialTicks) { if (ViewBobbing.camera()) setupViewBobbing(partialTicks); }
+
+    @Redirect(method = "renderHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/EntityRenderer;setupViewBobbing(F)V"))
+    private void pulse$handBobbing(EntityRenderer renderer, float partialTicks) { if (ViewBobbing.hand()) setupViewBobbing(partialTicks); }
 }

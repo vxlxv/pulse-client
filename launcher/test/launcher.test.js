@@ -11,7 +11,7 @@ const { Auth } = require('../src/auth');
 const { downloadAll } = require('../src/download');
 const { mavenPath, mergeLibraries, allowedOnWindows } = require('../src/game');
 const { Mods, isModName } = require('../src/mods');
-const { clientAsset, compareVersions } = require('../src/updates');
+const { clientAsset, compareVersions, setupAsset } = require('../src/updates');
 const { extract } = require('../src/zip');
 
 let server;
@@ -161,4 +161,12 @@ test('updates need a newer version and a published checksum', () => {
   const asset = { name: 'pulse-client-1.1.0.jar', browser_download_url: 'u', digest: `sha256:${'a'.repeat(64)}`, size: 1 };
   assert.equal(clientAsset({ assets: [asset] }).version, '1.1.0');
   assert.equal(clientAsset({ assets: [{ ...asset, digest: null }] }), null);
+});
+
+test('the launcher only updates to a newer setup with a checksum', () => {
+  const setup = { name: 'PulseClientSetup.exe', browser_download_url: 'u', digest: `sha256:${'b'.repeat(64)}`, size: 1 };
+  assert.equal(setupAsset({ tag_name: 'v1.1.0', assets: [setup] }, '1.0.0').version, '1.1.0');
+  assert.equal(setupAsset({ tag_name: 'v1.1.0', assets: [setup] }, '1.1.0'), null);
+  assert.equal(setupAsset({ tag_name: 'v1.1.0', assets: [{ ...setup, digest: null }] }, '1.0.0'), null);
+  assert.equal(setupAsset({ tag_name: 'nightly', assets: [setup] }, '1.0.0'), null);
 });

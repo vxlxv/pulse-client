@@ -10,9 +10,11 @@ import dev.pulse.client.modules.combat.CombatModules;
 import dev.pulse.client.modules.core.CoreModules;
 import dev.pulse.client.modules.gameplay.GameplayModules;
 import dev.pulse.client.modules.hud.HudModules;
-import dev.pulse.client.modules.integration.IntegrationModules;
 import dev.pulse.client.modules.info.InfoModules;
+import dev.pulse.client.modules.integration.IntegrationModules;
 import dev.pulse.client.modules.minigames.MinigameModules;
+import dev.pulse.client.modules.scene.SceneModules;
+import dev.pulse.client.modules.screen.ScreenModules;
 import dev.pulse.client.modules.social.SocialModules;
 import dev.pulse.client.modules.visual.VisualModules;
 import dev.pulse.client.service.Keybinds;
@@ -22,6 +24,7 @@ import dev.pulse.client.service.Tasks;
 import dev.pulse.client.smoke.SmokeTest;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.MainMenuScreen;
+import dev.pulse.client.update.Updater;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraftforge.client.event.GuiOpenEvent;
@@ -41,6 +44,7 @@ public class PulseClient {
     private static ConfigManager config;
     private static ClientSettings settings;
     private static HudLayouts layouts;
+    private static Updater updater;
     private static String version = "dev";
     private static final Notifications NOTIFICATIONS = new Notifications();
     private static final Session SESSION = new Session();
@@ -68,6 +72,8 @@ public class PulseClient {
         GameplayModules.register(modules);
         ChatModules.register(modules);
         SocialModules.register(modules);
+        SceneModules.register(modules);
+        ScreenModules.register(modules);
         InfoModules.register(modules);
         MinigameModules.register(modules);
         IntegrationModules.register(modules);
@@ -75,6 +81,9 @@ public class PulseClient {
         config = new ConfigManager(Minecraft.getMinecraft().mcDataDir.toPath().resolve("pulse"), modules, settings.groups(), Tasks.io());
         config.load();
         layouts = new HudLayouts(config.root().resolve("layouts.json"), modules, Tasks.io());
+
+        updater = new Updater(config.root().resolve("update"), net.minecraftforge.fml.common.Loader.instance().activeModContainer().getSource());
+        if (settings.autoUpdate.on() && (!Boolean.getBoolean("pulse.smoke") || Boolean.getBoolean("pulse.testUpdate"))) updater.start();
 
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new HudRenderer());
@@ -85,6 +94,7 @@ public class PulseClient {
     /** Called by the mixin on Minecraft.shutdownMinecraftApplet. */
     public static void onShutdown() {
         if (config != null) config.saveNow();
+        if (updater != null) updater.installOnExit();
         Tasks.shutdown();
     }
 

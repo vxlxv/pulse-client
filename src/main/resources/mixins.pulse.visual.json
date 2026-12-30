@@ -4,18 +4,26 @@
   "compatibilityLevel": "JAVA_8",
   "minVersion": "0.7",
   "client": [
+    "AbstractClientPlayerMixin",
     "ChunkCacheMixin",
     "EffectRendererMixin",
+    "EntityPlayerSPMixin",
     "EntityRendererMixin",
     "GuiContainerMixin",
     "GuiIngameMixin",
+    "GuiScreenMixin",
     "ItemRendererMixin",
     "LayerArmorBaseMixin",
+    "LayerArrowMixin",
+    "NetHandlerPlayClientMixin",
     "NetworkManagerMixin",
     "RenderEntityItemMixin",
     "RenderGlobalMixin",
     "RenderItemMixin",
+    "RenderManagerMixin",
+    "RenderMixin",
     "RendererLivingEntityMixin",
+    "TileEntityBeaconRendererMixin",
     "WorldMixin"
   ]
 }

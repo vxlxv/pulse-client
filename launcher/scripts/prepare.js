@@ -10,6 +10,10 @@ const version = /^version=(.+)$/m.exec(fs.readFileSync(path.join(project, 'gradl
 const jar = path.join(project, 'build', 'libs', `pulse-client-${version}.jar`);
 if (!fs.existsSync(jar)) throw new Error('Build the client first: gradlew build');
 
+// Launcher and client are released together under one version, which the automatic update compares.
+const manifest = path.join(launcher, 'package.json');
+fs.writeFileSync(manifest, fs.readFileSync(manifest, 'utf8').replace(/"version": "[^"]+"/, `"version": "${version}"`));
+
 fs.mkdirSync(assets, { recursive: true });
 fs.copyFileSync(jar, path.join(assets, 'pulse-client.jar'));
 fs.writeFileSync(path.join(assets, 'client.json'), JSON.stringify({ version }));

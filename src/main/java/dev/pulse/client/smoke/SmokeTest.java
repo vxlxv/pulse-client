@@ -10,8 +10,10 @@ import dev.pulse.client.module.Module;
 import dev.pulse.client.modules.chat.ChatTabs;
 import dev.pulse.client.modules.gameplay.InventorySort;
 import dev.pulse.client.modules.gameplay.PackProfiles;
+import dev.pulse.client.modules.screen.InventorySearch;
 import dev.pulse.client.modules.social.SocialModules;
 import dev.pulse.client.modules.visual.Freelook;
+import dev.pulse.client.setting.ModeSetting;
 import dev.pulse.client.setting.NumberSetting;
 import dev.pulse.client.setting.Setting;
 import dev.pulse.client.ui.MenuPage;
@@ -30,15 +32,16 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.boss.BossStatus;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityTNTPrimed;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.scoreboard.IScoreObjectiveCriteria;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.ScorePlayerTeam;
@@ -66,6 +69,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
@@ -193,6 +197,7 @@ public final class SmokeTest {
         planFeatures();
         planCombat();
         planMinigames();
+        planScene();
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
             JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
@@ -454,6 +459,82 @@ public final class SmokeTest {
     }
 
     /** A real fight with a zombie, then the camera and item effects. */
+    private static void only(String... ids) {
+        List<String> wanted = Arrays.asList(ids);
+        for (Module module : PulseClient.modules().all()) module.setEnabled(wanted.contains(module.id()));
+        for (String id : ids) if (PulseClient.modules().get(id) == null) throw new IllegalStateException(id);
+    }
+
+    /** World, appearance and inventory modules. */
+    private void planScene() {
+        step(30, () -> {
+            only("block_outline", "hand_position", "time_changer", "sky_color", "tnt_timer", "chunk_borders", "item_size", "beacon_beams", "hit_particles", "server_tps", "paper_doll", "inventory_hud", "block_counter", "pickup_log", "vanilla_hud");
+            sidebar("Scene", "test");
+            ((NumberSetting) setting("time_changer", "hour")).set(19.0);
+            mc.thePlayer.inventory.currentItem = 7;
+            mc.thePlayer.rotationYaw = 0;
+            mc.thePlayer.rotationPitch = 30;
+            onServer(player -> {
+                World world = player.worldObj;
+                for (Object entity : new ArrayList<>(world.loadedEntityList)) if (entity instanceof EntityLiving || entity instanceof EntityItem) ((Entity) entity).setDead();
+                player.inventory.mainInventory[7] = new ItemStack(Blocks.wool, 12, 10);
+                world.setBlockState(new BlockPos(player.posX, player.posY, player.posZ + 2), Blocks.gold_block.getDefaultState());
+                EntityTNTPrimed tnt = new EntityTNTPrimed(world, player.posX - 2, player.posY, player.posZ + 4, player);
+                tnt.fuse = 70;
+                world.spawnEntityInWorld(tnt);
+                world.spawnEntityInWorld(new EntityItem(world, player.posX, player.posY, player.posZ, new ItemStack(Items.diamond, 3)));
+            });
+        });
+        step(30, () -> check(((HudModule) PulseClient.modules().get("pickup_log")).hasContent(), "pickup_log did not notice the diamonds"));
+        shot("80-scene");
+        step(20, () -> {
+            check(((HudModule) PulseClient.modules().get("server_tps")).hasContent(), "server_tps has no data");
+            check(Math.abs(mc.theWorld.getCelestialAngle(0) - mc.theWorld.provider.calculateCelestialAngle(13000, 0)) < 0.001, "time_changer does not change the sky");
+            only("cape", "halo", "own_nametag", "nametag_style", "entity_shadows", "fov_effects", "view_bobbing", "armor_alert");
+            mc.gameSettings.thirdPersonView = 1;
+            mc.thePlayer.rotationPitch = 10;
+        });
+        shot("81-cape");
+        step(20, () -> {
+            only("hide_armor", "stuck_arrows", "halo", "own_nametag", "entity_distance");
+            for (Setting<?> option : PulseClient.modules().get("halo").settings()) if (option.id().equals("style")) ((ModeSetting) option).set("Hat");
+            mc.gameSettings.thirdPersonView = 2;
+        });
+        shot("82-hat-no-armor");
+        step(12, () -> {
+            mc.gameSettings.thirdPersonView = 0;
+            only("drop_protection");
+            mc.thePlayer.inventory.currentItem = 0;
+        });
+        step(12, () -> mc.thePlayer.dropOneItem(false));
+        step(12, () -> {
+            check(mc.thePlayer.getHeldItem() != null, "drop_protection let the sword go");
+            mc.thePlayer.dropOneItem(false);
+            mc.thePlayer.dropOneItem(false);
+        });
+        step(5, () -> {
+            check(mc.thePlayer.getHeldItem() == null, "drop_protection blocks the second press");
+            only("menu_background", "inventory_search", "item_details", "food_tooltip", "sound_filter", "health_alert", "effect_alert", "disconnect_confirm");
+            mc.displayGuiScreen(new GuiInventory(mc.thePlayer));
+        });
+        step(5, () -> {
+            check(mc.thePlayer.inventory.mainInventory[6] != null, "no food for the tooltip");
+            List<String> tooltip = mc.thePlayer.inventory.mainInventory[6].getTooltip(mc.thePlayer, false);
+            check(tooltip.toString().contains("Saturation +12.8"), "food_tooltip is missing: " + tooltip);
+            InventorySearch.open(mc.currentScreen, "wool");
+        });
+        shot("83-search");
+        step(20, () -> {
+            mc.displayGuiScreen(null);
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+    }
+
+    private static Setting<?> setting(String module, String id) {
+        for (Setting<?> setting : PulseClient.modules().get(module).settings()) if (setting.id().equals(id)) return setting;
+        throw new IllegalStateException(module + "." + id);
+    }
+
     private void sidebar(String title, String... lines) {
         onServer(player -> {
             Scoreboard scoreboard = player.worldObj.getScoreboard();

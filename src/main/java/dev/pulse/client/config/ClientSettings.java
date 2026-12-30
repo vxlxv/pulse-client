@@ -15,6 +15,7 @@ public final class ClientSettings {
     public final SettingGroup general = new SettingGroup("general", "General", "Behaviour of the client itself");
     public final BooleanSetting notifications = general.add(new BooleanSetting("notifications", "Notifications", "Show Pulse toasts in the corner of the screen", true));
     public final BooleanSetting toggleNotifications = general.add(new BooleanSetting("toggleNotifications", "Announce keybind toggles", "Show a toast when a keybind switches a module", true));
+    public final BooleanSetting autoUpdate = general.add(new BooleanSetting("autoUpdate", "Automatic updates", "Download new versions of Pulse Client from GitHub and install them when the game closes", true));
 
     public final SettingGroup ui = new SettingGroup("interface", "Interface", "How Pulse screens look");
     public final BooleanSetting customMainMenu = ui.add(new BooleanSetting("customMainMenu", "Pulse main menu", "Replace the vanilla title screen", true));

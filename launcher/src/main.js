@@ -9,7 +9,7 @@ const { Auth } = require('./auth');
 const { install, launchArguments, layout } = require('./game');
 const { Mods } = require('./mods');
 const { addInstallation } = require('./official');
-const { installedVersion, updateClient } = require('./updates');
+const { downloadSetup, installedVersion, updateClient } = require('./updates');
 
 const config = require('../config.json');
 const PAGES = {
@@ -37,6 +37,8 @@ let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 
 let login = null;
 let busy = false;
 let game = null;
+let setup = null;
+let checking = Promise.resolve();
 
 const send = (name, data) => { if (window && !window.isDestroyed()) window.webContents.send(name, data); };
 const report = (text, fraction) => send('progress', { text, fraction });
@@ -71,10 +73,40 @@ function state() {
   };
 }
 
+const update = () => {
+  const bundled = { file: path.join(assets, 'pulse-client.jar'), version: require('../assets/client.json').version };
+  return updateClient({ modsFolder: files.mods, bundled, repository: config.repository, report });
+};
+
 async function prepare() {
   await install(root, report);
-  const bundled = { file: path.join(assets, 'pulse-client.jar'), version: require('../assets/client.json').version };
-  await updateClient({ modsFolder: files.mods, bundled, repository: config.repository, report });
+  await update();
+}
+
+/** Looks for a new launcher and client. Without a connection everything stays as it is. */
+async function checkForUpdates() {
+  if (!app.isPackaged) return;
+  try {
+    setup = await downloadSetup({ folder: path.join(root, 'update'), version: app.getVersion(), repository: config.repository, report });
+  } catch {
+    // Tried again at the next start.
+  }
+  report('', null);
+  if (setup) installSetup();
+  else if (installedVersion(files.mods)) checking = exclusively(update).then(() => send('game', { running: false, problem: '' })).catch(() => {});
+}
+
+/** Installs silently and starts the new launcher. Waits while the game runs or something is being installed. */
+function installSetup() {
+  if (!setup || busy || game) return;
+  const file = setup;
+  setup = null;
+  const installer = spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' });
+  installer.on('error', () => {});
+  installer.on('spawn', () => {
+    installer.unref();
+    app.quit();
+  });
 }
 
 /** Runs one long action at a time and always ends the progress display. */
@@ -86,7 +118,14 @@ async function exclusively(action) {
   } finally {
     busy = false;
     report('', null);
+    installSetup();
   }
+}
+
+/** Pressing Play during the check for updates waits for it. */
+async function afterCheck(action) {
+  await checking;
+  return exclusively(action);
 }
 
 function start(session) {
@@ -101,6 +140,7 @@ function start(session) {
     game = null;
     window.show();
     send('game', { running: false, problem });
+    installSetup();
   };
   game.on('error', () => ended('Java could not be started'));
   game.on('exit', (code) => ended(code ? 'The game closed with an error. The log shows more' : ''));
@@ -132,7 +172,7 @@ const handlers = {
   },
   signOut() { accounts.signOut(); },
 
-  play: () => exclusively(async () => {
+  play: () => afterCheck(async () => {
     report('Checking your account', null);
     await accounts.session();
     await prepare();
@@ -140,7 +180,7 @@ const handlers = {
     start(await accounts.session());
   }),
 
-  playOfficial: () => exclusively(async () => {
+  playOfficial: () => afterCheck(async () => {
     const classic = path.join(process.env['ProgramFiles(x86)'] || '', 'Minecraft Launcher', 'MinecraftLauncher.exe');
     const hasClassic = fs.existsSync(classic);
     if (!hasClassic && !fs.existsSync(path.join(process.env.LOCALAPPDATA || '', 'Packages', STORE_PACKAGE))) {
@@ -190,7 +230,10 @@ function createWindow() {
   window.removeMenu();
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
-  window.once('ready-to-show', () => window.show());
+  window.once('ready-to-show', () => {
+    window.show();
+    checkForUpdates();
+  });
   window.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 }
 

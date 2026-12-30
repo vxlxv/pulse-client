@@ -1,5 +1,7 @@
 package dev.pulse.client.modules.social;
 
+import java.util.List;
+
 /** One entry of the local friends list. */
 public final class Friend {
     public final String name;
