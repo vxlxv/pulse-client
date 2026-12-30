@@ -1,13 +1,14 @@
 package dev.pulse.client.modules.info;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import java.io.IOException;
 import dev.pulse.client.hud.HudModule;
 import dev.pulse.client.module.Category;
 import dev.pulse.client.render.Render2D;
 import dev.pulse.client.service.Privacy;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+
+import java.io.IOException;
 
 public final class ServerAddress extends HudModule {
     private DynamicTexture icon;

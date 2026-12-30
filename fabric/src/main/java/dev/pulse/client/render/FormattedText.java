@@ -26,6 +26,13 @@ public final class FormattedText {
             }
             if (!code) break;
             char format = Character.toLowerCase(text.charAt(i + 1));
+            if (format == '#' && i + 8 <= text.length()) {
+                color = base & 0xFF000000 | Integer.parseInt(text.substring(i + 2, i + 8), 16);
+                font = Fonts.MEDIUM;
+                i += 7;
+                from = i + 1;
+                continue;
+            }
             int index = CODES.indexOf(format);
             if (index >= 0) {
                 color = base & 0xFF000000 | PALETTE[index];

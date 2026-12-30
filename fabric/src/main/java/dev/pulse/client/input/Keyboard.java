@@ -21,6 +21,7 @@ public final class Keyboard {
     public static final int KEY_A = GLFW.GLFW_KEY_A;
     public static final int KEY_C = GLFW.GLFW_KEY_C;
     public static final int KEY_F = GLFW.GLFW_KEY_F;
+    public static final int KEY_R = GLFW.GLFW_KEY_R;
     public static final int KEY_V = GLFW.GLFW_KEY_V;
 
     private Keyboard() { }
