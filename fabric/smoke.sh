@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the in-client test. Usage: smoke.sh [hud] [world] [fight] [speed]; without arguments the first three, two at a time.
+# Runs the in-client test. Usage: smoke.sh [hud] [world] [fight] [speed] [host]; without arguments the first three, two at a time.
 # Results and screenshots end up in build/smoke/<part>.
 cd "$(dirname "$0")" || exit 2
 [ -n "$JAVA_HOME" ] || export JAVA_HOME=$(cygpath -w ~/.jdks/jdk-21*)

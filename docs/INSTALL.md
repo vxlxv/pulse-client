@@ -12,13 +12,13 @@ Other mods can be added on the Mods page of the launcher. Each version has its o
 
 1. Start Minecraft 1.8.9 once with the normal launcher, then close it.
 2. Download the Forge **11.15.1.2318** installer for 1.8.9 from files.minecraftforge.net, run it and choose "Install client".
-3. Copy `pulse-client-1.2.0.jar` into the `mods` folder of your Minecraft directory (`%APPDATA%\.minecraft\mods` on Windows). Create the folder if it is missing.
+3. Copy `pulse-client-1.3.0.jar` into the `mods` folder of your Minecraft directory (`%APPDATA%\.minecraft\mods` on Windows). Create the folder if it is missing.
 4. Choose the Forge profile in the launcher and press Play.
 
 ## By hand, 1.21.11
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or newer for 1.21.11.
-2. Copy [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 and `pulse-client-mc1.21.11-1.2.0.jar` into the `mods` folder.
+2. Copy [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 and `pulse-client-mc1.21.11-1.3.0.jar` into the `mods` folder.
 3. Choose the Fabric profile in the launcher and press Play.
 
 **Right Shift** opens the Pulse menu in the game.

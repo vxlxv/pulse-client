@@ -1,5 +1,6 @@
 package dev.pulse.client.smoke;
 
+import dev.pulse.client.modules.hosting.ServerHost;
 import com.google.gson.JsonObject;
 import dev.pulse.client.PulseClient;
 import dev.pulse.client.config.JsonFiles;
@@ -22,6 +23,7 @@ import dev.pulse.client.modules.visual.Freelook;
 import dev.pulse.client.service.Stacks;
 import dev.pulse.client.setting.BooleanSetting;
 import dev.pulse.client.setting.ModeSetting;
+import dev.pulse.client.setting.TextSetting;
 import dev.pulse.client.setting.NumberSetting;
 import dev.pulse.client.setting.Setting;
 import dev.pulse.client.ui.MenuPage;
@@ -137,6 +139,10 @@ public final class SmokeTest {
                 planInventory();
             }
             case "speed" -> planSpeed();
+            case "host" -> {
+                planCosmetics();
+                planHost();
+            }
             default -> failures.add("There is no part " + part);
         }
         step(5, this::finish);
@@ -673,6 +679,86 @@ public final class SmokeTest {
     }
 
     /** Compares frame times without Pulse modules, with the default ones and with all of them. */
+    private void planCosmetics() {
+        step(30, () -> onServer(player -> {
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            player.level().setDayTime(6000);
+        }));
+        for (String place : new String[] {"On the forehead", "Over the mouth"}) {
+            boolean forehead = place.startsWith("On");
+            step(25, () -> {
+                only("cape", "bandana");
+                ((ModeSetting) setting("cape", "design")).set(forehead ? "Royal" : "Aurora");
+                ((ModeSetting) setting("bandana", "design")).set(forehead ? "Classic Red" : "Flames");
+                ((ModeSetting) setting("bandana", "wear")).set(place);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                turn(200, 5);
+            });
+            shot("90-cosmetics-back-" + (forehead ? 1 : 2));
+            step(15, () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
+            shot("91-cosmetics-front-" + (forehead ? 1 : 2));
+        }
+        step(20, () -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            open("Cosmetics");
+        });
+        shot("92-cosmetics-page");
+        step(5, () -> mc.setScreen(null));
+    }
+
+    /** Hosts a real server with Mojang's file. It is still running at the end, so closing the game has to stop it. */
+    private void planHost() {
+        ServerHost host = PulseClient.host();
+        // Another port than the 1.8.9 client, so both tests can run at the same time.
+        step(1, () -> {
+            for (Setting<?> setting : PulseClient.settings().hosting.settings()) if (setting.id().equals("port")) ((TextSetting) setting).set("25575");
+        });
+        step(10, () -> open("Servers"));
+        shot("95-host-setup");
+        step(5, () -> {
+            host.acceptEula();
+            host.start();
+        });
+        shot("96-host-start");
+        when(() -> host.isRunning() || host.isOff(), () -> check(host.isRunning(), "the server did not start: " + host.problem()));
+        step(30, () -> host.command("say Hello from the console"));
+        shot("97-host-running");
+        step(5, host::stop);
+        when(host::isOff, () -> check(host.problem().isEmpty(), "stopping the server ended with: " + host.problem()));
+        step(5, host::start);
+        when(() -> host.isRunning() || host.isOff(), () -> check(host.isRunning(), "the server did not start again: " + host.problem()));
+        step(5, () -> {
+            if (host.isRunning()) host.join();
+        });
+        when(() -> !host.isRunning() || !host.players().isEmpty() && mc.level != null && mc.player != null && mc.screen == null, () -> check(!host.players().isEmpty(), "joining the own server failed"));
+        step(60, () -> open("Servers"));
+        shot("98-host-joined");
+        for (String state : new String[] {"PUBLIC", "BLOCKED"}) {
+            step(5, () -> pretend(host, state));
+            shot("99-host-" + state.toLowerCase(Locale.ROOT));
+        }
+        step(5, () -> pretend(host, "PRIVATE"));
+    }
+
+    /** Only for pictures: the test must never open a port on the real router. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void pretend(ServerHost host, String reach) {
+        try {
+            java.lang.reflect.Field field = ServerHost.class.getDeclaredField("reach");
+            field.setAccessible(true);
+            field.set(host, Enum.valueOf((Class) field.getType(), reach));
+            field = ServerHost.class.getDeclaredField("publicAddress");
+            field.setAccessible(true);
+            field.set(host, "203.0.113.7");
+            field = ServerHost.class.getDeclaredField("reachProblem");
+            field.setAccessible(true);
+            field.set(host, "Your router does not answer. Switch on UPnP in its settings, or forward TCP port 25565 to 192.168.0.12 in its settings");
+        } catch (ReflectiveOperationException e) {
+            failures.add(e.toString());
+        }
+    }
+
     private void planSpeed() {
         step(5, () -> {
             equipPlayer();
@@ -878,7 +964,7 @@ public final class SmokeTest {
         mc.getToastManager().clear();
         Step step = steps.peek();
         waited++;
-        if (waited > PATIENCE_TICKS) {
+        if (waited > (part.equals("host") ? 4 : 1) * PATIENCE_TICKS) {
             failures.add("Waited too long with " + steps.size() + " steps left, screen " + mc.screen);
             finish();
             return;

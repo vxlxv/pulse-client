@@ -2,6 +2,7 @@ package dev.pulse.client.modules.gameplay;
 
 import dev.pulse.client.PulseClient;
 import dev.pulse.client.module.ModuleManager;
+import dev.pulse.client.modules.hosting.ServersTab;
 
 public final class GameplayModules {
     private GameplayModules() { }
@@ -24,6 +25,6 @@ public final class GameplayModules {
         PulseClient.pages().add(new WaypointsPage(waypoints));
         PulseClient.pages().add(new ScreenshotsPage(screenshots));
         PulseClient.pages().add(new PacksPage(packs));
-        PulseClient.pages().add(new ServersPage(servers));
+        PulseClient.pages().add(new ServersTab(PulseClient.host(), new ServersPage(servers)));
     }
 }

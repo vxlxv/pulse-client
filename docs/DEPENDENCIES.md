@@ -16,6 +16,8 @@
 | Inter | | SIL OFL 1.1, `assets/pulse/licenses/Inter-OFL.txt` |
 | Lucide icons | | ISC, `assets/pulse/licenses/Lucide-ISC.txt` |
 
+The hosted server is downloaded from Mojang when a player accepts the EULA. It is not part of Pulse.
+
 Gson, Netty, Guava, log4j, LWJGL and JNA come with Minecraft and are not bundled.
 
 ## Only for building

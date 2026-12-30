@@ -22,6 +22,10 @@ GitHub Copilot wrote the 15 information modules ([brief](tasks/G-info.md)), 15 o
 
 Claude wrote the 1.21.11 client and the version choice in the launcher. GitHub Copilot carried over the unit tests of the modules ([brief](tasks/H-fabric-tests.md)), 12 test classes with about 1100 lines. In review Claude removed two tests that checked nothing and corrected the inputs for fall damage, saturation and render statistics.
 
+## 1.3
+
+GitHub Copilot wrote the class that asks the router to forward a port, and its tests ([brief](tasks/I-port-mapper.md)). **It was not merged**, and Claude rewrote both: the search gave up before slow routers answer, one unusable network adapter ended it, and an error without a number counted as success. Claude wrote the cosmetics, the hosting and everything else. The delivered state is on the branch `copilot/i-port-mapper`.
+
 The delivered state of the Codex tasks is kept on the branches `codex/*`.
 
 ## Integration checklist, per task

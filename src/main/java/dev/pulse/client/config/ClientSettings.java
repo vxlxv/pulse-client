@@ -1,5 +1,6 @@
 package dev.pulse.client.config;
 
+import dev.pulse.client.modules.hosting.HostSettings;
 import dev.pulse.client.setting.BooleanSetting;
 import dev.pulse.client.setting.KeySetting;
 import dev.pulse.client.setting.NumberSetting;
@@ -30,5 +31,8 @@ public final class ClientSettings {
     public final SettingGroup keys = new SettingGroup("keys", "Keybinds", "Client-wide keys; module keys are listed below");
     public final KeySetting openMenu = keys.add(new KeySetting("openMenu", "Open mod menu", "Opens the Pulse menu in game", KEY_RSHIFT));
 
-    public List<SettingGroup> groups() { return Arrays.asList(general, ui, performance, keys); }
+    /** Edited on the Servers page. */
+    public final HostSettings hosting = new HostSettings();
+
+    public List<SettingGroup> groups() { return Arrays.asList(general, ui, performance, keys, hosting); }
 }

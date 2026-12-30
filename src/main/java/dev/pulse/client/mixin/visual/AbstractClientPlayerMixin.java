@@ -1,6 +1,6 @@
 package dev.pulse.client.mixin.visual;
 
-import dev.pulse.client.modules.scene.Cape;
+import dev.pulse.client.modules.cosmetics.Cape;
 import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.util.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;

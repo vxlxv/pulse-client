@@ -8,7 +8,9 @@ import dev.pulse.client.module.ModuleManager;
 import dev.pulse.client.modules.chat.ChatModules;
 import dev.pulse.client.modules.combat.CombatModules;
 import dev.pulse.client.modules.core.CoreModules;
+import dev.pulse.client.modules.cosmetics.CosmeticModules;
 import dev.pulse.client.modules.gameplay.GameplayModules;
+import dev.pulse.client.modules.hosting.ServerHost;
 import dev.pulse.client.modules.hud.HudModules;
 import dev.pulse.client.modules.info.InfoModules;
 import dev.pulse.client.modules.integration.IntegrationModules;
@@ -44,6 +46,7 @@ public class PulseClient {
     private static ConfigManager config;
     private static ClientSettings settings;
     private static HudLayouts layouts;
+    private static ServerHost host;
     private static Updater updater;
     private static String version = "dev";
     private static final Notifications NOTIFICATIONS = new Notifications();
@@ -54,6 +57,7 @@ public class PulseClient {
     public static ConfigManager config() { return config; }
     public static ClientSettings settings() { return settings; }
     public static HudLayouts layouts() { return layouts; }
+    public static ServerHost host() { return host; }
     public static Notifications notifications() { return NOTIFICATIONS; }
     public static Session session() { return SESSION; }
     public static String version() { return version; }
@@ -64,9 +68,11 @@ public class PulseClient {
     @Mod.EventHandler public void init(FMLInitializationEvent event) {
         version = net.minecraftforge.fml.common.Loader.instance().activeModContainer().getVersion();
         settings = new ClientSettings();
+        host = new ServerHost(Minecraft.getMinecraft().mcDataDir.toPath().resolve("pulse").resolve("server"), settings.hosting);
         modules = new ModuleManager(MinecraftForge.EVENT_BUS::register, MinecraftForge.EVENT_BUS::unregister);
         CoreModules.register(modules);
         HudModules.register(modules);
+        CosmeticModules.register(modules);
         VisualModules.register(modules);
         CombatModules.register(modules);
         GameplayModules.register(modules);
@@ -94,6 +100,7 @@ public class PulseClient {
     /** Called by the mixin on Minecraft.shutdownMinecraftApplet. */
     public static void onShutdown() {
         if (config != null) config.saveNow();
+        if (host != null) host.shutdown();
         if (updater != null) updater.installOnExit();
         Tasks.shutdown();
     }

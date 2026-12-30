@@ -1,6 +1,6 @@
 # Pulse Client
 
-A modern, fair-play client for **Minecraft 1.8.9 and 1.21.11**: customisable HUD, visual tweaks, quality-of-life tools, friends, and optional Spotify and Discord integrations. Built on Forge (1.8.9) and Fabric (1.21.11), so it runs alongside other mods, including Sodium and Iris.
+A modern, fair-play client for **Minecraft 1.8.9 and 1.21.11**: customisable HUD, visual tweaks, quality-of-life tools, free capes and bandanas, a server of your own for friends, and optional Spotify and Discord integrations. Built on Forge (1.8.9) and Fabric (1.21.11), so it runs alongside other mods, including Sodium and Iris.
 
 ## Install
 
@@ -35,6 +35,6 @@ cd fabric
 
 ## More
 
-[Installing](docs/INSTALL.md) · [Changelog](CHANGELOG.md) · [Dependencies](docs/DEPENDENCIES.md) · [Features and status](docs/FEATURES.md) · [Launcher](docs/LAUNCHER.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Work split](docs/WORK_SPLIT.md)
+[Installing](docs/INSTALL.md) · [Changelog](CHANGELOG.md) · [Dependencies](docs/DEPENDENCIES.md) · [Features and status](docs/FEATURES.md) · [Hosting a server](docs/HOSTING.md) · [Launcher](docs/LAUNCHER.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Work split](docs/WORK_SPLIT.md)
 
 Pulse Client is not affiliated with Mojang or Microsoft. Bundled: Inter (SIL OFL 1.1), Lucide icons (ISC), SpongePowered Mixin (MIT).

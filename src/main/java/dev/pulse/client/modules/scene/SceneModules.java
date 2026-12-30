@@ -12,7 +12,6 @@ public final class SceneModules {
         modules.register(new SkyColor());
         modules.register(new FovEffects());
         modules.register(new ViewBobbing());
-        modules.register(new Cape());
         modules.register(new Halo());
         modules.register(new OwnNametag());
         modules.register(new NametagStyle());

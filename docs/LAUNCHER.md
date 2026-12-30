@@ -12,7 +12,7 @@ npm run dist       # dist/PulseClientSetup.exe
 
 `src/forge.js` and `src/fabric.js` describe the two Minecraft versions; `src/game.js` does the work for both. Libraries and assets are shared, while Java, worlds and mods are separate: `game` for 1.8.9, `game-1.21.11` for 1.21.11.
 
-Everything downloaded is checked: Minecraft and its assets against Mojang's checksums, Forge libraries against `src/forge-libraries.json` (written by `scripts/pin-forge.js`), Fabric libraries against `src/fabric-profile.json`, Fabric API, Java, mods and client updates against the checksums of their publishers.
+Everything downloaded is checked: Minecraft, its assets and its log settings against Mojang's checksums, Forge libraries against `src/forge-libraries.json` (written by `scripts/pin-forge.js`), Fabric libraries against `src/fabric-profile.json`, Fabric API, Java, mods and client updates against the checksums of their publishers.
 
 ## Signing in with Microsoft
 

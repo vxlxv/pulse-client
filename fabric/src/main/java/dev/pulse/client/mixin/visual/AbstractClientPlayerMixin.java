@@ -1,7 +1,7 @@
 package dev.pulse.client.mixin.visual;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import dev.pulse.client.modules.scene.Cape;
+import dev.pulse.client.modules.cosmetics.Cape;
 import dev.pulse.client.modules.scene.FovEffects;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.PlayerSkin;

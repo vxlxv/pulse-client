@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2026-12-31)
+
+- **Cosmetics:** a new tab with 12 capes and 12 bandanas, all free. Bandanas are worn on the forehead or over the mouth. Other players cannot see them
+- **Your own server:** the Servers tab hosts a Minecraft server on your computer. Invite players, use the console, and make it public with one button if your router supports UPnP. See docs/HOSTING.md
+- Fixed on 1.8.9: joining a favourite server from a single-player world could freeze the game
+- The launcher starts 1.8.9 with Mojang's log settings that close the Log4Shell hole
+
 ## 1.2.0 (2026-12-30)
 
 - **Minecraft 1.21.11** on Fabric, with all 139 modules, the same menus and automatic updates. Works with Sodium and Iris

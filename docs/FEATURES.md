@@ -1,6 +1,6 @@
 # Features
 
-All 139 modules exist for Minecraft 1.8.9 and 1.21.11. Where they differ is listed under [Differences on 1.21.11](#differences-on-12111).
+All 140 modules exist for Minecraft 1.8.9 and 1.21.11. Where they differ is listed under [Differences on 1.21.11](#differences-on-12111).
 
 `[x]` implemented and tested in the game · `[/]` implemented, part of it not testable without a real server · `[!]` implemented, needs external access to be tested
 
@@ -140,7 +140,6 @@ All 139 modules exist for Minecraft 1.8.9 and 1.21.11. Where they differ is list
 | [x] | Sky Color | Gives the sky a colour of your choice |  |
 | [x] | FOV Effects | Weakens the change of your field of view when you sprint, have speed or draw a bow |  |
 | [x] | View Bobbing | Choose whether the camera, the hand or neither sways. Needs View Bobbing on in the video settings |  |
-| [x] | Pulse Cape | A cape in your colours. Only you can see it | Only you see it |
 | [x] | Halo and Hat | Puts a glowing ring or a hat on your head in third person. Only you can see it |  |
 | [x] | Own Nametag | Shows your own name above your head in third person |  |
 | [x] | Nametag Style | Background, shadow and size of the names above players and mobs |  |
@@ -214,6 +213,24 @@ All 139 modules exist for Minecraft 1.8.9 and 1.21.11. Where they differ is list
 | [/] | Duels Stats | Counted from the games you play with Pulse |  |
 
 The minigame displays read the English sidebar and chat wording used by Hypixel. They were tested in the game against imitated sidebars and chat lines, not on a real server; other wording is not recognised. Statistics count only games played with Pulse, because Hypixel does not allow API keys in public mods. A game you leave counts as lost after three minutes or when you join the next one.
+
+## Cosmetics (1.3)
+
+All free, in the Cosmetics tab: one click puts a design on, another takes it off. Other players cannot see them, because their games do not know about them.
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Pulse Cape | 11 designs, or a cape in your own colours | |
+| [x] | Bandana | 11 designs or your own colours, on the forehead or over the mouth, with loose ends at the back | Hidden under a helmet |
+
+## Your own server (1.3)
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Hosting | Downloads Mojang's server, starts and stops it, with settings, invited players and a console | Tested with a real server in both versions, without a Minecraft account |
+| [/] | Making it public | Asks your router to forward the port, and takes that back | Finding a real router tested; opening a port only against a stand-in |
+
+How it works and what to know before you make it public: [Hosting](HOSTING.md).
 
 ## Differences on 1.21.11
 

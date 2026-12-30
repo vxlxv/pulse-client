@@ -19,6 +19,7 @@ Minecraft 1.8.9, Forge 11.15.1.2318, Java 8, MCP stable_22, Mixin 0.7.11 (shaded
 | `ui`, `ui.screen` | Immediate-mode widgets, base screen, main menu, Pulse menu, HUD editor |
 | `service` | Keybinds, notifications, session, privacy policy, background threads |
 | `modules.*` | The features, one registrar per area |
+| `modules.hosting` | The hosted server. `HostRunner` runs in the server's own process, everything else in the game |
 | `mixin.*` | One Mixin config per area |
 | `smoke` | In-client test driver, active only with `-Dpulse.smoke=true` |
 
@@ -30,6 +31,7 @@ Minecraft 1.8.9, Forge 11.15.1.2318, Java 8, MCP stable_22, Mixin 0.7.11 (shaded
 - **UI:** immediate mode on a virtual canvas of at least 640x360 units, so screens look the same at every resolution and GUI scale. Fonts are rasterised at the physical pixel size.
 - **HUD positions:** anchor plus offset, so layouts survive resolution changes.
 - **Privacy:** everything identifying passes through `Privacy.get()`; Stream Mode installs the policy.
+- **Hosted server:** Mojang's unchanged server in a process of its own, downloaded from Mojang and checked. `HostRunner` starts it and types `stop` when the game is gone, even after a crash, so no server is left behind.
 - **Threads:** `Tasks.io()` (one, ordered) and `Tasks.network()` (two). Nothing else creates threads without cleaning up.
 
 ## The 1.21.11 client

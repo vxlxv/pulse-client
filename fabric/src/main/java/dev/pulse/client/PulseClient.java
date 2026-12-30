@@ -13,7 +13,9 @@ import dev.pulse.client.module.ModuleManager;
 import dev.pulse.client.modules.chat.ChatModules;
 import dev.pulse.client.modules.combat.CombatModules;
 import dev.pulse.client.modules.core.CoreModules;
+import dev.pulse.client.modules.cosmetics.CosmeticModules;
 import dev.pulse.client.modules.gameplay.GameplayModules;
+import dev.pulse.client.modules.hosting.ServerHost;
 import dev.pulse.client.modules.hud.HudModules;
 import dev.pulse.client.modules.info.InfoModules;
 import dev.pulse.client.modules.integration.IntegrationModules;
@@ -44,6 +46,7 @@ public final class PulseClient implements ClientModInitializer {
     private static ConfigManager config;
     private static ClientSettings settings;
     private static HudLayouts layouts;
+    private static ServerHost host;
     private static Updater updater;
     private static String version = "dev";
     private static final Notifications NOTIFICATIONS = new Notifications();
@@ -54,6 +57,7 @@ public final class PulseClient implements ClientModInitializer {
     public static ConfigManager config() { return config; }
     public static ClientSettings settings() { return settings; }
     public static HudLayouts layouts() { return layouts; }
+    public static ServerHost host() { return host; }
     public static Notifications notifications() { return NOTIFICATIONS; }
     public static Session session() { return SESSION; }
     public static String version() { return version; }
@@ -65,11 +69,13 @@ public final class PulseClient implements ClientModInitializer {
         ModContainer container = FabricLoader.getInstance().getModContainer("pulse").orElseThrow();
         version = container.getMetadata().getVersion().getFriendlyString();
         settings = new ClientSettings();
+        host = new ServerHost(FabricLoader.getInstance().getGameDir().resolve("pulse").resolve("server"), settings.hosting);
         modules = new ModuleManager(EventBus.INSTANCE::register, EventBus.INSTANCE::unregister);
         CoreModules.register(modules);
         HudModules.register(modules);
         InfoModules.register(modules);
         CombatModules.register(modules);
+        CosmeticModules.register(modules);
         VisualModules.register(modules);
         SceneModules.register(modules);
         ScreenModules.register(modules);
@@ -96,6 +102,7 @@ public final class PulseClient implements ClientModInitializer {
     /** Called by the mixin on Minecraft.destroy. */
     public static void onShutdown() {
         if (config != null) config.saveNow();
+        if (host != null) host.shutdown();
         if (updater != null) updater.installOnExit();
         Tasks.shutdown();
     }

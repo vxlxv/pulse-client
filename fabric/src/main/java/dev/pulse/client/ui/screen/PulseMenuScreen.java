@@ -68,12 +68,14 @@ public final class PulseMenuScreen extends PulseScreen {
         Fonts.REGULAR.draw("Client " + PulseClient.version(), x + 41, y + 27, 6.5f, Theme.TEXT_FAINT);
 
         float ny = y + 52;
+        // Every page has to fit above the two entries at the bottom.
+        float step = Math.min(24, (ph - 112) / pages.size());
         for (MenuPage page : pages) {
-            nav(page.title(), page.icon(), page == current, x + 8, ny, () -> open(page));
-            ny += 24;
+            nav(page.title(), page.icon(), page == current, x + 8, ny, Math.min(21, step - 1), () -> open(page));
+            ny += step;
         }
-        nav("HUD Editor", "move", false, x + 8, y + ph - 58, () -> mc.setScreen(new HudEditorScreen(this)));
-        nav(parent == null ? "Back to game" : "Back", "chevron-left", false, x + 8, y + ph - 34, this::close);
+        nav("HUD Editor", "move", false, x + 8, y + ph - 58, 21, () -> mc.setScreen(new HudEditorScreen(this)));
+        nav(parent == null ? "Back to game" : "Back", "chevron-left", false, x + 8, y + ph - 34, 21, this::close);
         Render2D.rect(x + SIDEBAR, y + 12, 0.6f, ph - 24, Theme.BORDER);
 
         float slide = 1 - ui.animate("page", 1, 14);
@@ -84,15 +86,15 @@ public final class PulseMenuScreen extends PulseScreen {
         ui.endClip();
     }
 
-    private void nav(String title, String icon, boolean selected, float x, float y, Runnable action) {
+    private void nav(String title, String icon, boolean selected, float x, float y, float h, Runnable action) {
         float w = SIDEBAR - 16;
-        boolean hover = ui.hovered(x, y, w, 21);
+        boolean hover = ui.hovered(x, y, w, h);
         float t = ui.animate("nav:" + title, selected ? 1 : hover ? 0.35f : 0, 14);
-        Render2D.horizontalGradient(x, y, w, 21, 6, Colors.alpha(Theme.PURPLE, 0.32 * t), Colors.alpha(Theme.CYAN, 0.10 * t));
-        if (selected) Render2D.verticalGradient(x, y + 5, 2, 11, 1, Theme.PURPLE, Theme.CYAN);
+        Render2D.horizontalGradient(x, y, w, h, 6, Colors.alpha(Theme.PURPLE, 0.32 * t), Colors.alpha(Theme.CYAN, 0.10 * t));
+        if (selected) Render2D.verticalGradient(x, y + 5, 2, h - 10, 1, Theme.PURPLE, Theme.CYAN);
         int color = Colors.mix(Theme.TEXT_MUTED, Theme.TEXT, t * 1.5);
-        Fonts.icon(icon, x + 8, y + 6, 9, color);
-        Fonts.MEDIUM.draw(title, x + 23, y + 5, 8, color);
+        Fonts.icon(icon, x + 8, y + h / 2 - 4.5f, 9, color);
+        Fonts.MEDIUM.draw(title, x + 23, y + h / 2 - 5.5f, 8, color);
         if (hover && ui.isPressed()) action.run();
     }
 }

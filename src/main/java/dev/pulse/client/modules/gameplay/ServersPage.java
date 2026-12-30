@@ -124,7 +124,8 @@ final class ServersPage implements MenuPage {
 
     private static void join(ServerData server) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld != null) mc.theWorld.sendQuittingDisconnectingPacket();
+        // GuiConnecting closes a single-player world itself. Logging out first can freeze the game, see HostGame.join.
+        if (mc.theWorld != null && !mc.isIntegratedServerRunning()) mc.theWorld.sendQuittingDisconnectingPacket();
         mc.displayGuiScreen(new GuiConnecting(new GuiMainMenu(), mc, server));
     }
 }

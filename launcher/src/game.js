@@ -34,6 +34,9 @@ function layout(root, id) {
   };
 }
 
+/** Mojang's settings for the log of a version. For 1.8.9 they close the Log4Shell hole, which any chat message could use. */
+const logSettings = (files, vanilla) => vanilla.logging?.client && path.join(files.assets, 'log_configs', path.basename(vanilla.logging.client.file.id));
+
 const file = (folder, item) => ({ url: item.url, file: path.join(folder, item.path), checksum: item.sha1 && `sha1:${item.sha1}`, size: item.size });
 
 /** Downloads or repairs everything the game needs. `report` receives (text, fraction or null). */
@@ -47,6 +50,9 @@ async function install(root, id, report = () => {}) {
   const vanilla = JSON.parse(fs.readFileSync(files.vanillaJson, 'utf8'));
 
   if (!fs.existsSync(files.javaExe)) await installJava(files, step('Downloading Java'));
+
+  const log = vanilla.logging?.client.file;
+  if (log) await downloadAll([{ url: log.url, file: logSettings(files, vanilla), checksum: `sha1:${log.sha1}` }]);
 
   const libraries = vanillaLibraries(vanilla.libraries);
   const jars = mergeLibraries(libraries.classpath, version.libraries);
@@ -118,6 +124,7 @@ function launchArguments(root, id, session, memoryMb) {
     `-Xmx${memoryMb}M`,
     '-XX:+UseG1GC',
     '-XX:MaxGCPauseMillis=50',
+    ...(vanilla.logging?.client ? [vanilla.logging.client.argument.replace('${path}', () => logSettings(files, vanilla))] : []),
     ...fill(start.jvm),
     '-cp',
     [...start.jars, ...jars, files.client].join(path.delimiter),
