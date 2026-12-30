@@ -83,7 +83,7 @@ public final class PulseClient implements ClientModInitializer {
         config.load();
         layouts = new HudLayouts(config.root().resolve("layouts.json"), modules, Tasks.io());
         updater = new Updater(config.root().resolve("update"), container.getOrigin().getPaths().get(0).toFile());
-        boolean smoke = Boolean.getBoolean("pulse.smoke");
+        boolean smoke = System.getProperty("pulse.smoke") != null;
         if (settings.autoUpdate.on() && (!smoke || Boolean.getBoolean("pulse.testUpdate"))) updater.start();
 
         EventBus.INSTANCE.register(this);

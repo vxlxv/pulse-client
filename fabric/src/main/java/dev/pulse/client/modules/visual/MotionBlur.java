@@ -7,7 +7,6 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -17,6 +16,7 @@ import dev.pulse.client.module.Category;
 import dev.pulse.client.module.Module;
 import dev.pulse.client.setting.NumberSetting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -71,19 +71,19 @@ public final class MotionBlur extends Module {
             if (previous != null) previous.destroyBuffers();
             previous = new TextureTarget("Pulse motion blur", main.width, main.height, false);
         } else if (seconds < 0.25) {
-            draw(main, remaining(strength.get() / 100, seconds));
+            draw(previous, main, PIPELINE, remaining(strength.get() / 100, seconds));
         }
-        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.copyTextureToTexture(main.getColorTexture(), previous.getColorTexture(), 0, 0, 0, 0, 0, main.width, main.height);
+        draw(main, previous, RenderPipelines.TRACY_BLIT, 1);
     }
 
-    private void draw(RenderTarget main, float alpha) {
+    /** A pass instead of a plain copy, because copying textures does nothing on some drivers. */
+    private static void draw(RenderTarget from, RenderTarget to, RenderPipeline pipeline, float alpha) {
         GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(), new Vector4f(1, 1, 1, alpha), new Vector3f(), new Matrix4f());
-        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Pulse motion blur", main.getColorTextureView(), OptionalInt.empty())) {
-            pass.setPipeline(PIPELINE);
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Pulse motion blur", to.getColorTextureView(), OptionalInt.empty())) {
+            pass.setPipeline(pipeline);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transform);
-            pass.bindTexture("InSampler", previous.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            pass.bindTexture("InSampler", from.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             pass.draw(0, 3);
         }
     }

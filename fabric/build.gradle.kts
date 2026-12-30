@@ -34,3 +34,17 @@ loom {
         }
     }
 }
+
+/** Writes the options that start the test client, so several parts can run at the same time without Gradle. */
+tasks.register("smokeCommand") {
+    val run = tasks.named<JavaExec>("runSmoke")
+    dependsOn("classes", "generateLog4jConfig", "generateDLIConfig")
+    val target = layout.buildDirectory.file("smoke.args")
+    outputs.file(target)
+    outputs.upToDateWhen { false }
+    doLast {
+        val task = run.get()
+        val options = (task.allJvmArgs.filterNot { it.startsWith("-Dpulse.smoke") || it.startsWith("@") } + listOf("-cp", task.classpath.asPath, task.mainClass.get()) + task.args.orEmpty())
+        target.get().asFile.writeText(options.joinToString("\n") { "\"" + it.replace("\\", "\\\\") + "\"" })
+    }
+}

@@ -95,6 +95,9 @@ public final class AutoReconnect extends Module {
         cancel.visible = due != 0;
     }
 
+    /** The server to go back to. */
+    public void remember(ServerData server) { this.server = server; }
+
     private void connect() {
         Screen parent = ((DisconnectedScreenAccessor) screen).pulse$parent();
         screen = null;
