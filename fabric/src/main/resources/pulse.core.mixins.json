@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.pulse.client.mixin.core",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GameRendererMixin", "GuiGraphicsMixin", "GuiMixin", "KeyboardHandlerMixin", "MinecraftMixin", "MouseHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
