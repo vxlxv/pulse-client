@@ -52,4 +52,17 @@ class VisualLogicTest {
         assertEquals(0xFF000000, Fullbright.brighten(0xFF000000, 0));
         assertEquals(0xFFFFFFFF, Fullbright.brighten(0xFF102030, 1));
     }
+
+    @Test void damageTintGrowsWithLostHealth() {
+        assertEquals(0, DamageTint.strength(0, 10, 3));
+        assertEquals(0.5f, DamageTint.strength(0, 1.5f, 3), 1e-4);
+        assertEquals(1, DamageTint.strength(1, 10, 3));
+        assertEquals(0, DamageTint.strength(0, 1, 0));
+    }
+
+    @Test void motionBlurIsTheSameAtEveryFrameRate() {
+        float oneSlowFrame = MotionBlur.remaining(0.5, 1 / 30.0);
+        float twoFastFrames = MotionBlur.remaining(0.5, 1 / 60.0) * MotionBlur.remaining(0.5, 1 / 60.0);
+        assertEquals(oneSlowFrame, twoFastFrames, 1e-5);
+    }
 }

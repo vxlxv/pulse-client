@@ -8,7 +8,6 @@ import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.Ui;
 import net.minecraft.client.gui.GuiScreen;
 
-
 final class SpotifyPage implements MenuPage {
     private static final String[] STEPS = {
         "Open developer.spotify.com/dashboard, sign in and create an app.",
@@ -17,6 +16,7 @@ final class SpotifyPage implements MenuPage {
     };
 
     private final Spotify module;
+    private boolean editing;
 
     SpotifyPage(Spotify module) { this.module = module; }
 
@@ -28,7 +28,7 @@ final class SpotifyPage implements MenuPage {
         module.markSeen();
         Fonts.BOLD.draw("Spotify", x, y, 13, Theme.TEXT);
         Fonts.REGULAR.draw("Controls your own Spotify app through its official interface. Controls need Spotify Premium.", x, y + 18, 7, Theme.TEXT_FAINT);
-        if (!module.isConfigured()) {
+        if (editing || !module.isConfigured()) {
             setup(ui, x, y + 40);
             return;
         }
@@ -41,7 +41,7 @@ final class SpotifyPage implements MenuPage {
             case SIGNED_OUT:
                 message(client.message().isEmpty() ? "Not signed in" : client.message(), x, y, w, h);
                 if (centered(ui, "spotify.login", "Sign in with Spotify", x, y, w, h, Ui.Style.PRIMARY)) client.login(module.application());
-                if (ui.button("spotify.change", "Change client ID", null, x + w - 92, y + h - 22, 92, 20, Ui.Style.GHOST)) module.clientId.set("");
+                if (ui.button("spotify.change", "Use my own Spotify app", null, x + w - 130, y + h - 22, 130, 20, Ui.Style.GHOST)) editing = true;
                 return;
             case WAITING_FOR_BROWSER:
                 message("Continue in your browser", x, y, w, h);
@@ -78,7 +78,8 @@ final class SpotifyPage implements MenuPage {
         }
         String id = ui.textField("spotify.id", module.clientId.get(), "Client ID", "key-round", 32, x + 14, y + 4, 248, 21);
         if (!id.equals(module.clientId.get())) module.clientId.set(id);
-        if (!module.application().isEmpty()) Fonts.REGULAR.draw("A client ID has 32 characters, digits and the letters a to f", x + 14, y + 30, 7, Theme.WARNING);
+        if (!module.isConfigured()) Fonts.REGULAR.draw("A client ID has 32 characters, digits and the letters a to f", x + 14, y + 30, 7, Theme.WARNING);
+        else if (ui.button("spotify.done", module.usesOwnApp() ? "Done" : "Use Pulse's app", null, x + 14, y + 36, 100, 20, Ui.Style.SECONDARY)) editing = false;
     }
 
     private static void message(String text, float x, float y, float w, float h) { Fonts.MEDIUM.drawCentered(text, x + w / 2, y + h / 2 - 18, 9, Theme.TEXT_MUTED); }

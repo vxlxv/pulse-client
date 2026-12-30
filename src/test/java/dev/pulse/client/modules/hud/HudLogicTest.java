@@ -68,4 +68,9 @@ class HudLogicTest {
         assertEquals("120 / 5000", RenderInfo.ratio("C: 120/5000 (s) D: 8, L: 0, pC: 000"));
         assertEquals("?", RenderInfo.ratio("Chunks"));
     }
+
+    @Test void saturationIsLimitedByFood() {
+        assertEquals(18.8f, SaturationHud.afterEating(12, 6, 8, 0.8f), 1e-4);
+        assertEquals(20, SaturationHud.afterEating(18, 12, 8, 0.8f), 1e-4);
+    }
 }

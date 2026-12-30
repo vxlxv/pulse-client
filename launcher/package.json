@@ -1,0 +1,34 @@
+{
+  "name": "pulse-launcher",
+  "productName": "Pulse Client",
+  "version": "1.0.0",
+  "description": "Launcher for Pulse Client",
+  "author": "Pulse",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "prepare-assets": "node scripts/prepare.js",
+    "test": "node --test",
+    "start": "npm run prepare-assets && electron .",
+    "dist": "npm run prepare-assets && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "dev.pulse.launcher",
+    "directories": { "output": "dist" },
+    "files": ["src/**", "ui/**", "assets/**", "config.json"],
+    "asarUnpack": ["assets/pulse-client.jar"],
+    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "PulseClientSetup.${ext}",
+      "createDesktopShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

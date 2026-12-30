@@ -6,10 +6,9 @@ import dev.pulse.client.render.Theme;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.Ui;
 
-
 final class DiscordPage implements MenuPage {
     private static final String[] STEPS = {
-        "Open discord.com/developers/applications and create an application.",
+        "Optional, to show another name: create an application at discord.com/developers/applications.",
         "Its name appears in Discord after \"Playing\", for example Pulse Client.",
         "Copy the Application ID from its General Information page and paste it below."
     };
@@ -50,7 +49,7 @@ final class DiscordPage implements MenuPage {
 
     private String status() {
         DiscordConnection connection = module.connection();
-        if (connection == null) return module.applicationId.get().trim().isEmpty() ? "Not set up yet" : "An application ID has 17 to 20 digits";
+        if (connection == null) return "An application ID has 17 to 20 digits";
         switch (connection.status()) {
             case CONNECTED: return "Connected";
             case CONNECTING: return "Connecting\u2026";

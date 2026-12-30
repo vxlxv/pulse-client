@@ -11,6 +11,7 @@ import dev.pulse.client.modules.chat.ChatTabs;
 import dev.pulse.client.modules.gameplay.InventorySort;
 import dev.pulse.client.modules.gameplay.PackProfiles;
 import dev.pulse.client.modules.social.SocialModules;
+import dev.pulse.client.modules.visual.Freelook;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
@@ -21,7 +22,12 @@ import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.boss.BossStatus;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -176,6 +182,7 @@ public final class SmokeTest {
         planVisuals();
         planInventory();
         planFeatures();
+        planCombat();
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
             JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
@@ -210,6 +217,12 @@ public final class SmokeTest {
         });
     }
 
+    /** Displays of different minigames are never visible together and may share a place. */
+    private static boolean differentGames(Module a, Module b) {
+        return a.category() == Category.MINIGAMES && b.category() == Category.MINIGAMES
+                && !a.id().substring(0, a.id().indexOf('_')).equals(b.id().substring(0, b.id().indexOf('_')));
+    }
+
     /** At Full HD with automatic GUI scale, no two HUD elements may cover each other by default. */
     private void checkDefaultPositions() {
         List<HudModule> elements = new ArrayList<>();
@@ -217,6 +230,7 @@ public final class SmokeTest {
         for (int i = 0; i < elements.size(); i++) {
             HudModule a = elements.get(i);
             for (HudModule b : elements.subList(i + 1, elements.size())) {
+                if (differentGames(a, b)) continue;
                 float x = Math.min(a.x(640, true) + a.width(true), b.x(640, true) + b.width(true)) - Math.max(a.x(640, true), b.x(640, true));
                 float y = Math.min(a.y(360, true) + a.height(true), b.y(360, true) + b.height(true)) - Math.max(a.y(360, true), b.y(360, true));
                 check(x <= 0 || y <= 0, a.id() + " and " + b.id() + " overlap by " + x + " x " + y);
@@ -425,6 +439,124 @@ public final class SmokeTest {
             mc.displayGuiScreen(null);
         });
         step(20, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+    }
+
+    /** A real fight with a zombie, then the camera and item effects. */
+    private void planCombat() {
+        float[] yaw = new float[1];
+        step(30, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(false);
+            mc.thePlayer.rotationYaw = 0;
+            mc.thePlayer.rotationPitch = 0;
+            onServer(player -> {
+                World world = player.worldObj;
+                player.extinguish();
+                world.setWorldTime(6000);
+                for (Object entity : new ArrayList<>(world.loadedEntityList)) if (entity instanceof EntityLiving) ((Entity) entity).setDead();
+                player.inventory.mainInventory[0] = new ItemStack(Items.diamond_sword);
+                player.inventory.mainInventory[0].addEnchantment(Enchantment.sharpness, 1);
+                player.inventory.mainInventory[1] = new ItemStack(Items.bow);
+                player.inventory.mainInventory[2] = new ItemStack(Items.fishing_rod);
+                player.inventory.mainInventory[4] = new ItemStack(Items.potionitem, 1, 16421);
+                player.inventory.mainInventory[5] = new ItemStack(Items.potionitem, 1, 16388);
+                player.inventory.mainInventory[6] = new ItemStack(Items.cooked_beef, 5);
+                player.inventory.mainInventory[9] = new ItemStack(Items.arrow, 64);
+                EntityPig pig = new EntityPig(world);
+                pig.setPosition(player.posX, player.posY, player.posZ + 2.5);
+                pig.getEntityAttribute(SharedMonsterAttributes.movementSpeed).setBaseValue(0);
+                pig.getEntityAttribute(SharedMonsterAttributes.maxHealth).setBaseValue(200);
+                pig.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(1);
+                pig.setHealth(200);
+                pig.setCurrentItemOrArmor(4, new ItemStack(Items.golden_helmet));
+                world.spawnEntityInWorld(pig);
+            });
+        });
+        step(3, () -> {
+            for (String id : new String[] {"reach_display", "combo_counter", "hit_sound", "hit_marker", "hit_color", "old_animations", "net_graph", "saturation_hud", "enchantment_glint", "potion_highlight"}) {
+                PulseClient.modules().get(id).setEnabled(true);
+            }
+            mc.thePlayer.inventory.currentItem = 0;
+            mc.thePlayer.rotationYaw = 0;
+            mc.thePlayer.rotationPitch = 25;
+        });
+        step(12, () -> {
+            check(mc.objectMouseOver != null && mc.objectMouseOver.entityHit != null, "no target for the fight");
+            if (mc.objectMouseOver.entityHit != null) mc.playerController.attackEntity(mc.thePlayer, mc.objectMouseOver.entityHit);
+        });
+        step(3, () -> {
+            check(((HudModule) PulseClient.modules().get("reach_display")).hasContent(), "reach_display did not see the attack");
+            if (mc.objectMouseOver.entityHit != null) mc.playerController.attackEntity(mc.thePlayer, mc.objectMouseOver.entityHit);
+        });
+        shot("60-hit");
+        step(20, () -> check(((HudModule) PulseClient.modules().get("combo_counter")).hasContent(), "combo_counter did not count two hits"));
+        step(12, () -> {
+            for (String id : new String[] {"bow_charge", "projectile_trails", "rod_indicator", "damage_tint"}) PulseClient.modules().get(id).setEnabled(true);
+            mc.thePlayer.inventory.currentItem = 1;
+            mc.thePlayer.rotationYaw = 40;
+            mc.thePlayer.rotationPitch = -10;
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindUseItem.getKeyCode(), true);
+            KeyBinding.onTick(mc.gameSettings.keyBindUseItem.getKeyCode());
+        });
+        step(1, () -> check(((HudModule) PulseClient.modules().get("bow_charge")).hasContent(), "bow_charge does not see the bow"));
+        shot("61-bow");
+        step(6, () -> KeyBinding.setKeyBindState(mc.gameSettings.keyBindUseItem.getKeyCode(), false));
+        shot("62-trail");
+        step(10, () -> mc.thePlayer.inventory.currentItem = 2);
+        step(12, () -> {
+            mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem());
+        });
+        step(3, () -> onServer(player -> player.attackEntityFrom(DamageSource.generic, 3)));
+        step(1, () -> check(((HudModule) PulseClient.modules().get("rod_indicator")).hasContent(), "rod_indicator does not see the cast"));
+        shot("63-rod-tint");
+        step(20, () -> {
+            mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem());
+            mc.thePlayer.rotationYaw = 0;
+            mc.thePlayer.rotationPitch = 30;
+            PulseClient.modules().get("item_physics").setEnabled(true);
+            onServer(player -> {
+                ItemStack[] stacks = {new ItemStack(Items.diamond_sword), new ItemStack(Blocks.stone, 20), new ItemStack(Items.golden_apple)};
+                for (int i = 0; i < stacks.length; i++) {
+                    EntityItem item = new EntityItem(player.worldObj, player.posX - 1.5 + i * 1.5, player.posY + 1, player.posZ + 3.5, stacks[i]);
+                    item.motionX = item.motionZ = 0;
+                    item.setInfinitePickupDelay();
+                    player.worldObj.spawnEntityInWorld(item);
+                }
+            });
+        });
+        shot("64-item-physics");
+        step(5, () -> PulseClient.modules().get("flat_items").setEnabled(true));
+        shot("65-flat-items");
+        step(5, () -> {
+            PulseClient.modules().get("freelook").setEnabled(true);
+            PulseClient.modules().get("freelook").onBindPressed();
+            yaw[0] = mc.thePlayer.rotationYaw;
+            check(Freelook.turn(900, 0), "freelook is not active");
+        });
+        shot("66-freelook");
+        step(3, () -> {
+            check(mc.thePlayer.rotationYaw == yaw[0], "freelook turned the player");
+            PulseClient.modules().get("freelook").onBindReleased();
+            check(mc.gameSettings.thirdPersonView == 0 && !Freelook.turn(1, 1), "freelook did not end");
+            PulseClient.modules().get("snaplook").setEnabled(true);
+            PulseClient.modules().get("snaplook").onBindPressed();
+            check(mc.gameSettings.thirdPersonView == 1, "snaplook does not switch");
+            PulseClient.modules().get("snaplook").onBindReleased();
+            check(mc.gameSettings.thirdPersonView == 0, "snaplook does not switch back");
+        });
+        step(10, () -> {
+            Module blur = PulseClient.modules().get("motion_blur");
+            blur.setEnabled(true);
+            ((NumberSetting) blur.setting("strength")).set(90.0);
+            mc.thePlayer.rotationYaw = 60;
+        });
+        step(1, () -> mc.thePlayer.rotationYaw += 25);
+        shot("67-motion-blur");
+        step(10, () -> mc.displayGuiScreen(new GuiInventory(mc.thePlayer)));
+        shot("68-potion-slots");
+        step(20, () -> {
+            mc.displayGuiScreen(null);
             for (Module module : PulseClient.modules().all()) module.setEnabled(true);
         });
     }

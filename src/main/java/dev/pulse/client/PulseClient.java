@@ -6,6 +6,7 @@ import dev.pulse.client.hud.HudLayouts;
 import dev.pulse.client.hud.HudRenderer;
 import dev.pulse.client.module.ModuleManager;
 import dev.pulse.client.modules.chat.ChatModules;
+import dev.pulse.client.modules.combat.CombatModules;
 import dev.pulse.client.modules.core.CoreModules;
 import dev.pulse.client.modules.gameplay.GameplayModules;
 import dev.pulse.client.modules.hud.HudModules;
@@ -62,6 +63,7 @@ public class PulseClient {
         CoreModules.register(modules);
         HudModules.register(modules);
         VisualModules.register(modules);
+        CombatModules.register(modules);
         GameplayModules.register(modules);
         ChatModules.register(modules);
         SocialModules.register(modules);

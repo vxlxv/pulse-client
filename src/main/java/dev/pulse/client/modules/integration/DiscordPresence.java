@@ -15,11 +15,12 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-
 public final class DiscordPresence extends Module {
+    /** Pulse's own Discord application. The id is public. */
+    private static final String PULSE_APP = "1587856791071359129";
     private static final String PIPE = "\\\\.\\pipe\\discord-ipc-";
 
-    final TextSetting applicationId = add(new TextSetting("applicationId", "Application ID", "From discord.com/developers. The Discord page explains how to get one", "", 24));
+    final TextSetting applicationId = add(new TextSetting("applicationId", "Application ID", "Leave empty to use Pulse's own", "", 24));
     private final BooleanSetting showServer = add(new BooleanSetting("showServer", "Show server address", "Everyone who can see your profile will see it", false));
     private final BooleanSetting showSingleplayer = add(new BooleanSetting("showSingleplayer", "Show singleplayer", "Otherwise nothing is shown in singleplayer", true));
     private final BooleanSetting showElapsed = add(new BooleanSetting("showElapsed", "Show elapsed time", "", true));
@@ -48,6 +49,7 @@ public final class DiscordPresence extends Module {
     private void start() {
         stop();
         String id = applicationId.get().trim();
+        if (id.isEmpty()) id = PULSE_APP;
         if (!isValidId(id)) return;
         DiscordConnection opened = new DiscordConnection(PIPE, id);
         connection = opened;

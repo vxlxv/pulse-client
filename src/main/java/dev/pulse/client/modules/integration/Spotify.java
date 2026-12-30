@@ -14,14 +14,15 @@ import dev.pulse.client.setting.TextSetting;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
-
 /** Shows and controls the user's own Spotify app. No audio passes through the game. */
 public final class Spotify extends HudModule {
     private static final float WIDTH = 158;
     private static final float HEIGHT = 40;
     private static final long SEEN_FOR = 3000;
+    /** Pulse's own Spotify app. Client ids are public; the login works without a secret (PKCE). */
+    private static final String PULSE_APP = "30b92cc8af004591bdbb2aa93b8a463d";
 
-    final TextSetting clientId = add(new TextSetting("clientId", "Client ID", "From developer.spotify.com. The Spotify page explains how to get one", "", 32));
+    final TextSetting clientId = add(new TextSetting("clientId", "Client ID", "Leave empty to use Pulse's own Spotify app", "", 32));
     private final BooleanSetting showArt = add(new BooleanSetting("showArt", "Album art", "", true));
     private final BooleanSetting hidePaused = add(new BooleanSetting("hidePaused", "Hide while paused", "", false));
 
@@ -34,7 +35,8 @@ public final class Spotify extends HudModule {
     }
 
     boolean isConfigured() { return SpotifyClient.isValidId(application()); }
-    String application() { return clientId.get().trim(); }
+    boolean usesOwnApp() { return !clientId.get().trim().isEmpty(); }
+    String application() { return usesOwnApp() ? clientId.get().trim() : PULSE_APP; }
     AlbumArt art() { return art; }
 
     SpotifyClient client() {

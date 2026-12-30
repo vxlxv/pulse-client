@@ -28,5 +28,7 @@ public final class HudModules {
         modules.register(new ItemUseIndicator());
         modules.register(new ItemCounter());
         modules.register(new EntityInfo());
+        modules.register(new NetGraph());
+        modules.register(new SaturationHud());
     }
 }

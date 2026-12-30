@@ -11,7 +11,7 @@ TASK=playClient RUN=build/smoke-run LOG=build/smoke.log
 mkdir -p "$RUN"
 rm -rf "$RUN/screenshots" "$RUN/pulse" "$RUN/saves/smoke" "$RUN/smoke-result.txt" "$RUN/smoke-performance.txt" "$RUN/crash-reports"
 [ -f "$RUN/options.txt" ] || printf 'guiScale:2\nsoundCategory_master:0.0\nrenderDistance:4\n' > "$RUN/options.txt"
-timeout "${SMOKE_TIMEOUT:-170}" ./gradlew "$TASK" -Ppulse.smoke=true ${PULSE_JAVA:+"-Ppulse.java=$PULSE_JAVA"} ${PULSE_MODS:+"-Ppulse.mods=$PULSE_MODS"} --offline --console=plain > "$LOG" 2>&1
+timeout "${SMOKE_TIMEOUT:-300}" ./gradlew "$TASK" -Ppulse.smoke=true ${PULSE_JAVA:+"-Ppulse.java=$PULSE_JAVA"} ${PULSE_MODS:+"-Ppulse.mods=$PULSE_MODS"} --offline --console=plain > "$LOG" 2>&1
 if [ ! -f "$RUN/smoke-result.txt" ]; then
   echo "NO RESULT - client crashed or hung"
   grep -nE 'Exception|Error|Caused by|error:|What went wrong' -A1 "$LOG" | tail -40

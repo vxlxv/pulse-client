@@ -1,12 +1,17 @@
 package dev.pulse.client.mixin.visual;
 
 import dev.pulse.client.modules.visual.DamageTilt;
+import dev.pulse.client.modules.visual.Freelook;
 import dev.pulse.client.modules.visual.Fullbright;
+import dev.pulse.client.modules.visual.MotionBlur;
+import dev.pulse.client.modules.visual.OldAnimations;
 import dev.pulse.client.modules.visual.ReducedNausea;
 import dev.pulse.client.modules.visual.WeatherVisuals;
 import dev.pulse.client.modules.visual.Zoom;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
@@ -57,4 +62,19 @@ public abstract class EntityRendererMixin {
 
     @Redirect(method = "updateFogColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/World;getThunderStrength(F)F"))
     private float pulse$thunderFog(World world, float delta) { return WeatherVisuals.skyStrength(world.getThunderStrength(delta)); }
+
+    @Redirect(method = "updateCameraAndRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/EntityPlayerSP;setAngles(FF)V"))
+    private void pulse$turn(EntityPlayerSP player, float yaw, float pitch) { if (!Freelook.turn(yaw, pitch)) player.setAngles(yaw, pitch); }
+
+    @Inject(method = "renderWorldPass", at = @At("HEAD"))
+    private void pulse$beginWorld(int pass, float partialTicks, long finishTimeNano, CallbackInfo ci) { Freelook.beginWorld(); }
+
+    @Inject(method = "renderWorldPass", at = @At("RETURN"))
+    private void pulse$endWorld(int pass, float partialTicks, long finishTimeNano, CallbackInfo ci) { Freelook.endWorld(); }
+
+    @Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", shift = At.Shift.AFTER, target = "Lnet/minecraft/client/renderer/EntityRenderer;renderWorld(FJ)V"))
+    private void pulse$afterWorld(float partialTicks, long nanoTime, CallbackInfo ci) { MotionBlur.afterWorld(); }
+
+    @Redirect(method = "orientCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getEyeHeight()F"))
+    private float pulse$eyeHeight(Entity entity) { return OldAnimations.eyeHeight(entity, entity.getEyeHeight()); }
 }

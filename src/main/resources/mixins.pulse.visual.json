@@ -7,9 +7,15 @@
     "ChunkCacheMixin",
     "EffectRendererMixin",
     "EntityRendererMixin",
+    "GuiContainerMixin",
     "GuiIngameMixin",
     "ItemRendererMixin",
+    "LayerArmorBaseMixin",
+    "NetworkManagerMixin",
+    "RenderEntityItemMixin",
     "RenderGlobalMixin",
+    "RenderItemMixin",
+    "RendererLivingEntityMixin",
     "WorldMixin"
   ]
 }
