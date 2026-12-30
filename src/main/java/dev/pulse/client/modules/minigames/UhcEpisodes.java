@@ -13,7 +13,7 @@ final class UhcEpisodes extends TextHudModule {
     private final NumberSetting length = add(new NumberSetting("length", "Episode length", "Minutes per UHC episode", 20, 5, 60, 1, " min"));
 
     UhcEpisodes(GameTracker tracker) {
-        super("uhc_episodes", "UHC Episode Timer", "Shows UHC episode number and time left, started from chat or the keybind", Category.MINIGAMES, "timer", 1, 0, -150, 145);
+        super("uhc_episodes", "UHC Episode Timer", "Shows UHC episode number and time left, started from chat or the keybind", Category.MINIGAMES, "timer", 1, 0, -150, 190);
         this.tracker = tracker;
     }
 

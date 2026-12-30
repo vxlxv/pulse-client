@@ -45,20 +45,26 @@ final class MinigameParser {
             "^([A-Za-z0-9_]{1,16})\\s+.+?\\s+by\\s+([A-Za-z0-9_]{1,16})\\.?\\s*(FINAL KILL!)?$",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern PLAYER_FALL = Pattern.compile(
-            "^([A-Za-z0-9_]{1,16})\\s+fell into the void\\.?\\s*(FINAL KILL!)?$",
+            "^([A-Za-z0-9_]{1,16})\\s+(?:fell|died|was killed|burned|drowned|disconnected)\\b.*?(FINAL KILL!)?$",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern BED_DESTROYED = Pattern.compile(
-            "^(?:BED DESTRUCTION\\s*>\\s*)?(.+?)\\s+Bed was destroyed by ([A-Za-z0-9_]{1,16})!?$",
+            "^(?:BED DESTRUCTION\\s*>\\s*)?(\\w+) Bed\\b.+\\bby ([A-Za-z0-9_]{1,16})[!.]?$",
             Pattern.CASE_INSENSITIVE);
+    /** "You purchased" announces the player's own items, team upgrades name the buyer. */
     private static final Pattern UPGRADE = Pattern.compile(
-            "^([A-Za-z0-9_]{1,16}) purchased (.+)$", Pattern.CASE_INSENSITIVE);
+            "^(?!You )([A-Za-z0-9_]{1,16}) purchased (.+)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern TRAP = Pattern.compile("^(.+?) trap was set off!?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern EPISODE = Pattern.compile(".*\\bEpisode\\s+(\\d+)\\b.*", Pattern.CASE_INSENSITIVE);
     private static final Pattern TIME_COLON = Pattern.compile("(\\d+):(\\d{2})");
     private static final Pattern TIME_LINE = Pattern.compile(".*\\b\\d+:\\d{2}\\b.*");
     private static final Pattern TIME_WORDS = Pattern.compile("(\\d+)m(?:\\s*(\\d+)s)?");
     private static final Pattern TIME_SECONDS = Pattern.compile("(\\d+)s");
-    private static final Pattern PREFIX = Pattern.compile("^\\s*(?:\\[[^]]+\\]\\s*)?([A-Za-z0-9_]{1,16}):\\s*.*$");
+    /** Channel, any number of level and rank tags, name, colon. Also the vanilla form with angle brackets. */
+    private static final Pattern PREFIX = Pattern.compile(
+            "^(?:<.*|(?:(?:Party|Guild|Officer|Co-op|Friend) > |(?:To|From) )?(?:\\[[^]]*\\]\\s*)*[A-Za-z0-9_]{1,16}(?: \\[[^]]*\\])?: .*)$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern TEAM_ROW = Pattern.compile(
+            "(?i).*\\b(Red|Blue|Green|Yellow|Pink|Aqua|White|Gray|Grey|Orange)\\s*:\\s*[\u2713\u2717\u2718\\d].*");
     private static final Pattern TEAM_BED_ROW = Pattern.compile("(?i).*\\b(Red|Blue|Green|Yellow|Pink|Aqua|White|Gray|Grey|Orange)\\b.*");
 
     private MinigameParser() { }
@@ -78,7 +84,14 @@ final class MinigameParser {
         if (isWholeLine(line, "GAME OVER!") || isWholeLine(line, "YOU LOST!")) {
             return new ChatEvent(ChatEvent.Type.GAME_LOSS);
         }
-        Matcher match = PLAYER_KILL.matcher(line);
+        Matcher match = BED_DESTROYED.matcher(line);
+        if (match.matches()) {
+            String bed = match.group(1).trim();
+            String team = bed.equalsIgnoreCase("Your") ? "Own" : teamFrom(bed);
+            return new ChatEvent("Own".equals(team) ? ChatEvent.Type.BED_DESTROYED : ChatEvent.Type.BED_BROKEN,
+                    match.group(2), "", team, "", false);
+        }
+        match = PLAYER_KILL.matcher(line);
         if (match.matches()) {
             String victim = match.group(1);
             String attacker = match.group(2);
@@ -89,13 +102,6 @@ final class MinigameParser {
         match = PLAYER_FALL.matcher(line);
         if (match.matches()) {
             return new ChatEvent(ChatEvent.Type.PLAYER_EVENT, "", match.group(1), "", "", match.group(2) != null);
-        }
-        match = BED_DESTROYED.matcher(line);
-        if (match.matches()) {
-            String bed = match.group(1).trim();
-            String team = bed.equalsIgnoreCase("Your") ? "Own" : teamFrom(bed);
-            return new ChatEvent("Own".equals(team) ? ChatEvent.Type.BED_DESTROYED : ChatEvent.Type.BED_BROKEN,
-                    match.group(2), "", team, "", false);
         }
         match = UPGRADE.matcher(line);
         if (match.matches()) {
@@ -124,8 +130,19 @@ final class MinigameParser {
         return null;
     }
 
+    /** A team with its bed, its number of players after losing it, or its elimination. */
+    static boolean isTeamRow(String line) { return TEAM_ROW.matcher(line).matches(); }
+
+    /** The room before a game starts. */
+    static boolean isWaiting(Iterable<String> lines) {
+        for (String line : lines) {
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (lower.contains("starting in") || lower.contains("waiting")) return true;
+        }
+        return false;
+    }
+
     static boolean hasRunningLines(String mode, Iterable<String> lines) {
-        boolean waiting = false;
         boolean bedTeam = false;
         boolean skyPlayers = false;
         boolean duelPlayers = false;
@@ -134,15 +151,14 @@ final class MinigameParser {
         boolean uhcPlayers = false;
         for (String line : lines) {
             String lower = line.toLowerCase(Locale.ROOT);
-            if (lower.contains("starting in") || lower.contains("waiting")) waiting = true;
-            if (TEAM_BED_ROW.matcher(line).matches() && (line.contains("\u2713") || line.contains("\u2717") || line.contains("\u2718"))) bedTeam = true;
+            if (isTeamRow(line)) bedTeam = true;
             if (lower.contains("players left")) skyPlayers = true;
             if (lower.contains("opponent")) duelPlayers = true;
             if (TIME_LINE.matcher(lower).matches()) duelTime = true;
             if (lower.contains("border")) uhcBorder = true;
             if (lower.contains("players left")) uhcPlayers = true;
         }
-        if (waiting) return false;
+        if (isWaiting(lines)) return false;
         if ("BEDWARS".equals(mode)) return bedTeam;
         if ("SKYWARS".equals(mode)) return skyPlayers;
         if ("DUELS".equals(mode)) return duelPlayers && duelTime;

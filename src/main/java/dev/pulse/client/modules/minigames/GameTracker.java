@@ -18,12 +18,12 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -90,7 +90,8 @@ final class GameTracker {
     }
 
     boolean isEnabled() { return enabled > 0; }
-    String mode() { return lifecycle.mode(); }
+    /** The minigame on the screen, null in lobbies and elsewhere. */
+    String mode() { return lifecycle.visibleMode(); }
     String ownTeam() { return ownTeam; }
     int ownKills() { return lifecycle.kills(); }
     int ownFinalKills() { return lifecycle.finalKills(); }
@@ -215,12 +216,11 @@ final class GameTracker {
             String formatted = ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(name), name);
             String line = MinigameParser.strip(formatted);
             sidebar.add(line);
-            if (found != null && (line.contains(":") || line.contains("\u2713") || line.contains("\u2717") || line.contains("\u2718"))) {
-                teamRows.add(line);
-            }
+            if ("BEDWARS".equals(found) && MinigameParser.isTeamRow(line)) teamRows.add(line);
         }
         boolean running = MinigameParser.hasRunningLines(found, sidebar);
-        lifecycle.observeSidebar(found, running, now);
+        if (found != null && MinigameParser.isWaiting(sidebar)) lifecycle.waitingRoom();
+        else lifecycle.observeSidebar(found, running, now);
         String mode = lifecycle.mode();
         if (!lifecycle.started() && lifecycle.pendingLeave()) return;
         if (seenGameSerial != lifecycle.gameSerial()) {
@@ -349,7 +349,7 @@ final class GameTracker {
         if (mc.thePlayer == null) return "";
         String ownName = mc.thePlayer.getName();
         for (String line : teamRows) {
-            if (MinigameParser.containsWholeName(line, ownName)) return line;
+            if (line.endsWith("YOU") || MinigameParser.containsWholeName(line, ownName)) return line;
         }
         return "";
     }

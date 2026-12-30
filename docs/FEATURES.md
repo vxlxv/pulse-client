@@ -6,8 +6,8 @@
 
 | | Feature | What it does | Notes |
 |---|---|---|---|
-| [!] | Spotify | Shows what you are listening to and controls playback | Login, token refresh, errors and encrypted storage tested against a local stand-in for Spotify. Never tested with a real account: that needs your client ID, and Premium for the controls |
-| [!] | Discord Rich Presence | Shows in Discord what you are playing | Protocol tested against a real Windows named pipe. Never tested with the Discord app: that needs your application ID |
+| [!] | Spotify | Shows what you are listening to and controls playback | Login, token refresh, errors and encrypted storage tested against a local stand-in for Spotify. Never tested with a real account: controls need Premium |
+| [!] | Discord Rich Presence | Shows in Discord what you are playing | Protocol tested against a real Windows named pipe. Never tested with the Discord app: needs the app to be running |
 | [x] | Auto Armor | Puts on better armour from your inventory | Off by default, and separately off in multiplayer |
 | [x] | Hitboxes | Shows entity hitboxes at their real size, never through walls | Drawing only; size and reach are never changed |
 | [x] | CPS Counter | Clicks per second for the left and right mouse button |  |
@@ -92,13 +92,69 @@
 | [x] | Resource Pack Profiles | Save resource pack combinations and switch between them |  |
 | [/] | Server Favorites | Join your favourite servers from the Pulse menu | Page tested; ping and joining need a real server |
 
+## Added in 1.0 (32)
+
+### Combat
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Reach Display | Distance to the target of your last attack; your reach stays unchanged | Only measures; reach is never changed |
+| [x] | Combo Counter | Counts your hits in a row until you are hit yourself |  |
+| [x] | Hit Sound | Plays a sound only you can hear when your attack does damage |  |
+| [x] | Hit Marker | Marks the crosshair when your attack does damage |  |
+| [x] | Hit Color | Changes the red colour of entities that were just hurt |  |
+| [x] | Bow Charge Indicator | Shows how far your bow is drawn and when it is at full power |  |
+| [x] | Rod Cast Indicator | Shows whether your fishing rod is cast, how far, and if it caught something |  |
+| [x] | Projectile Trails | Draws a fading line behind flying arrows and thrown items |  |
+| [x] | Freelook | Hold the key to look around yourself without turning | Default key Left Alt. Off in multiplayer unless allowed, because some servers forbid it |
+| [x] | Snaplook | Hold the key to switch to third person, let go to switch back | Default key V |
+| [x] | Damage Tint | Tints the edges of the screen when you are hurt or low on health |  |
+
+### More visuals
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | 1.7 Animations | Brings back the look of 1.7: block hitting, red armour and smooth sneaking |  |
+| [x] | Item Physics | Dropped items tumble as they fall and lie flat on the ground |  |
+| [x] | 2D Items | Dropped items are flat pictures that face you; wins over Item Physics |  |
+| [x] | Potion Highlight | Colours the slots of potions so you find the right one quickly |  |
+| [x] | Motion Blur | Lets movements leave a soft trail |  |
+| [x] | Custom Enchantment Glint | Changes the colour of the shimmer on enchanted items and armour |  |
+
+### More information
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Net Graph | Packets per second in both directions, your ping and pauses in the connection | Tested in singleplayer |
+| [x] | Saturation HUD | Shows your hidden saturation, which decides when you get hungry |  |
+
+### Minigames
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [/] | BedWars Overlay | Shows BedWars team beds and players, with local game counters |  |
+| [/] | Generator Timer | Counts down BedWars diamond and emerald tiers and game events | Next diamond, emerald and bed events from the sidebar |
+| [/] | Upgrade Tracker | Tracks BedWars team upgrades and purchased traps with item icons |  |
+| [/] | Final Kill Counter | Shows local BedWars final kills for you and each team |  |
+| [/] | BedWars Stats | Counted from the games you play with Pulse |  |
+| [/] | SkyWars Refill Timer | Counts down SkyWars chest refills from the sidebar |  |
+| [x] | Chest Tracker | Marks chests that you open, never unopened chests or blocks through walls | Only chests you opened yourself, never through walls |
+| [/] | SkyWars Stats | Counted from the games you play with Pulse |  |
+| [/] | UHC Overlay | Shows UHC players, own kills, border distance, height and healing items |  |
+| [/] | UHC Episode Timer | Shows UHC episode number and time left, started from chat or the keybind |  |
+| [/] | UHC Border Timer | Shows UHC border size and shrink timing from WorldBorder |  |
+| [/] | Duels Winstreak Tracker | Tracks local Duels winstreaks, optionally per mode |  |
+| [/] | Duels Stats | Counted from the games you play with Pulse |  |
+
+The minigame displays read the English sidebar and chat wording used by Hypixel. They were tested in the game against imitated sidebars and chat lines, not on a real server; other wording is not recognised. Statistics count only games played with Pulse, because Hypixel does not allow API keys in public mods. A game you leave counts as lost after three minutes or when you join the next one.
+
 ## Setting up the integrations
 
 Both are optional and off by default.
 
-**Spotify.** Enable the module and open Pulse menu > Spotify; the page lists the steps. Create an app at developer.spotify.com/dashboard, register the redirect URI `http://127.0.0.1:43821/callback`, and paste the client ID. The login happens in your browser (OAuth with PKCE), so Pulse never sees your password and needs no client secret. The refresh token is stored in `pulse/spotify.token`, encrypted for your Windows user. Spotify restricts new apps to accounts that the app's owner has added.
+**Spotify.** Enable the module, open Pulse menu > Spotify and sign in. The login happens in your browser (OAuth with PKCE), so Pulse never sees your password and needs no client secret. The refresh token is stored in `pulse/spotify.token`, encrypted for your Windows user. Pulse's Spotify app is in Spotify's development mode, which only admits accounts its owner has added. Everybody else can use an own app: create one at developer.spotify.com/dashboard, register the redirect URI `http://127.0.0.1:43821/callback`, and enter its client ID through "Use my own Spotify app".
 
-**Discord.** Enable the module and open Pulse menu > Discord. Create an application at discord.com/developers/applications and paste its application ID. The server address is shown only if you turn that on, and never in Stream Mode.
+**Discord.** Enable the module while the Discord app is running. The server address is shown only if you turn that on, and never in Stream Mode. Another application ID can be set to show another name.
 
 ## Known limits
 

@@ -17,7 +17,8 @@ const PAGES = {
   optifine: 'https://optifine.net/adloadx?f=OptiFine_1.8.9_HD_U_M5.jar',
   project: config.repository ? `https://github.com/${config.repository}` : ''
 };
-const STORE_LAUNCHER = 'shell:AppsFolder\\Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft';
+const STORE_PACKAGE = 'Microsoft.4297127D64EC6_8wekyb3d8bbwe';
+const STORE_LAUNCHER = `shell:AppsFolder\\${STORE_PACKAGE}!Minecraft`;
 
 app.setPath('userData', path.join(app.getPath('appData'), 'PulseClient', 'launcher'));
 if (!app.requestSingleInstanceLock()) app.exit();
@@ -140,11 +141,15 @@ const handlers = {
   }),
 
   playOfficial: () => exclusively(async () => {
-    await prepare();
-    const minecraft = path.join(app.getPath('appData'), '.minecraft');
-    addInstallation(root, minecraft, settings.memory);
     const classic = path.join(process.env['ProgramFiles(x86)'] || '', 'Minecraft Launcher', 'MinecraftLauncher.exe');
-    if (fs.existsSync(classic)) spawn(classic, { detached: true, stdio: 'ignore' }).unref();
+    const hasClassic = fs.existsSync(classic);
+    if (!hasClassic && !fs.existsSync(path.join(process.env.LOCALAPPDATA || '', 'Packages', STORE_PACKAGE))) {
+      shell.openExternal('https://www.minecraft.net/download');
+      throw new Error('The Minecraft Launcher is not installed. Install it from the page that just opened, then press Play again');
+    }
+    await prepare();
+    addInstallation(root, path.join(app.getPath('appData'), '.minecraft'), settings.memory);
+    if (hasClassic) spawn(classic, { detached: true, stdio: 'ignore' }).unref();
     else spawn('explorer.exe', [STORE_LAUNCHER], { detached: true, stdio: 'ignore' }).unref();
   }),
 

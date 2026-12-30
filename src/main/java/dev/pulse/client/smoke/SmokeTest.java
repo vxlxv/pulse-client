@@ -12,6 +12,8 @@ import dev.pulse.client.modules.gameplay.InventorySort;
 import dev.pulse.client.modules.gameplay.PackProfiles;
 import dev.pulse.client.modules.social.SocialModules;
 import dev.pulse.client.modules.visual.Freelook;
+import dev.pulse.client.setting.NumberSetting;
+import dev.pulse.client.setting.Setting;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
@@ -36,17 +38,24 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.scoreboard.IScoreObjectiveCriteria;
 import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.BlockPos;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ScreenShotHelper;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.WorldType;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.opengl.Display;
@@ -183,6 +192,7 @@ public final class SmokeTest {
         planInventory();
         planFeatures();
         planCombat();
+        planMinigames();
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
             JsonObject saved = JsonFiles.read(PulseClient.config().root().resolve("profiles/Default.json"));
@@ -444,6 +454,88 @@ public final class SmokeTest {
     }
 
     /** A real fight with a zombie, then the camera and item effects. */
+    private void sidebar(String title, String... lines) {
+        onServer(player -> {
+            Scoreboard scoreboard = player.worldObj.getScoreboard();
+            ScoreObjective old = scoreboard.getObjectiveInDisplaySlot(1);
+            if (old != null) scoreboard.removeObjective(old);
+            ScoreObjective objective = scoreboard.addScoreObjective("game" + player.ticksExisted, IScoreObjectiveCriteria.DUMMY);
+            objective.setDisplayName(title);
+            for (int i = 0; i < lines.length; i++) {
+                // Servers put the text into the prefix and suffix of a team with an invisible name.
+                String entry = "\u00a7" + Integer.toHexString(i) + "\u00a7r";
+                ScorePlayerTeam team = scoreboard.getTeam("line" + i);
+                if (team == null) team = scoreboard.createTeam("line" + i);
+                int half = Math.min(16, lines[i].length());
+                if (lines[i].charAt(half - 1) == '\u00a7') half--;
+                team.setNamePrefix(lines[i].substring(0, half));
+                team.setNameSuffix(lines[i].substring(half));
+                scoreboard.addPlayerToTeam(entry, team.getRegisteredName());
+                scoreboard.getValueFromObjective(entry, objective).setScorePoints(lines.length - i);
+            }
+            scoreboard.setObjectiveInDisplaySlot(1, objective);
+        });
+    }
+
+    private void serverChat(String... lines) {
+        onServer(player -> { for (String line : lines) player.addChatMessage(new ChatComponentText(line)); });
+    }
+
+    private void showsContent(String id, boolean expected) {
+        check(((HudModule) PulseClient.modules().get(id)).hasContent() == expected, id + (expected ? " shows nothing" : " is shown outside its game"));
+    }
+
+    /** Plays short games against a sidebar and chat like those of the big servers. */
+    private void planMinigames() {
+        String name = mc.getSession().getUsername();
+        step(20, () -> {
+            for (Module module : PulseClient.modules().all()) module.setEnabled(module.category() == Category.MINIGAMES);
+            sidebar("\u00a7e\u00a7lBED WARS", "\u00a7fMap: \u00a7aLighthouse", "\u00a7fStarting in \u00a7a10s");
+        });
+        step(20, () -> {
+            showsContent("bedwars_overlay", false);
+            sidebar("\u00a7e\u00a7lBED WARS", "\u00a7fDiamond II in \u00a7a5:23", "\u00a7cR \u00a7fRed: \u00a7a\u2713 \u00a77YOU", "\u00a79B \u00a7fBlue: \u00a7a2", "\u00a7aG \u00a7fGreen: \u00a7c\u2717");
+        });
+        step(10, () -> serverChat("\u00a79Bob \u00a77was killed by \u00a7c" + name + "\u00a77. \u00a7b\u00a7lFINAL KILL!", "\u00a7a" + name + " purchased \u00a76Sharpened Swords", "\u00a7aYou purchased \u00a76Wool",
+                "\u00a7f\u00a7lBED DESTRUCTION > \u00a79Blue Bed \u00a77was destroyed by \u00a7c" + name + "\u00a77!"));
+        step(2, () -> { for (String id : new String[] {"overlay", "generators", "upgrades", "final_kills", "stats"}) showsContent("bedwars_" + id, true); });
+        shot("70-bedwars");
+        step(10, () -> serverChat("\u00a76\u00a7lVICTORY!"));
+        step(20, () -> sidebar("\u00a7e\u00a7lSKYWARS", "\u00a7fNext Event:", "\u00a7aRefill 1:18", "\u00a7fPlayers left: \u00a7a8"));
+        step(8, () -> {
+            showsContent("bedwars_overlay", false);
+            showsContent("skywars_refill", true);
+            mc.thePlayer.rotationYaw = 0;
+            mc.thePlayer.rotationPitch = 35;
+            onServer(player -> player.worldObj.setBlockState(new BlockPos(player.posX, player.posY, player.posZ + 2), Blocks.chest.getDefaultState()));
+        });
+        step(4, () -> ForgeEventFactory.onPlayerInteract(mc.thePlayer, PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK, mc.theWorld,
+                new BlockPos(mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ + 2), EnumFacing.UP, new Vec3(0, 0, 0)));
+        shot("71-skywars-chest");
+        step(20, () -> sidebar("\u00a7e\u00a7lUHC", "\u00a7fPlayers Left: \u00a7a24", "\u00a7fBorder: \u00a7a1000"));
+        step(10, () -> serverChat("\u00a7eEpisode 3"));
+        step(2, () -> { for (String id : new String[] {"overlay", "episodes", "border"}) showsContent("uhc_" + id, true); });
+        shot("72-uhc");
+        step(20, () -> sidebar("\u00a7e\u00a7lDUELS", "\u00a7fTime Left: \u00a7a4:58", "\u00a7fOpponent: \u00a7aBob", "\u00a7fMode: \u00a7aClassic Duel"));
+        step(10, () -> serverChat("\u00a76\u00a7lVICTORY!"));
+        step(2, () -> { showsContent("duels_winstreak", true); showsContent("duels_stats", true); });
+        shot("73-duels");
+        step(20, () -> {
+            JsonObject stats = JsonFiles.read(PulseClient.config().root().resolve("minigame-stats.json"));
+            check(stats != null && stats.getAsJsonObject("BEDWARS").get("wins").getAsInt() == 1 && stats.getAsJsonObject("BEDWARS").get("finalKills").getAsInt() == 1
+                    && stats.getAsJsonObject("BEDWARS").get("bedsBroken").getAsInt() == 1, "the BedWars game was not counted correctly");
+            check(stats != null && stats.getAsJsonObject("DUEL_MODES").has("Classic Duel"), "the duel mode was not counted");
+            PulseMenuScreen menu = new PulseMenuScreen(null);
+            mc.displayGuiScreen(menu);
+            menu.show("Statistics");
+        });
+        shot("74-statistics");
+        step(20, () -> {
+            mc.displayGuiScreen(null);
+            for (Module module : PulseClient.modules().all()) module.setEnabled(true);
+        });
+    }
+
     private void planCombat() {
         float[] yaw = new float[1];
         step(30, () -> {
@@ -470,10 +562,15 @@ public final class SmokeTest {
                 pig.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).setBaseValue(1);
                 pig.setHealth(200);
                 pig.setCurrentItemOrArmor(4, new ItemStack(Items.golden_helmet));
+                NBTTagCompound still = new NBTTagCompound();
+                pig.writeToNBT(still);
+                still.setBoolean("NoAI", true);
+                pig.readFromNBT(still);
                 world.spawnEntityInWorld(pig);
             });
         });
-        step(3, () -> {
+        // Several ticks can pass within one frame, and the target is only determined per frame.
+        step(15, () -> {
             for (String id : new String[] {"reach_display", "combo_counter", "hit_sound", "hit_marker", "hit_color", "old_animations", "net_graph", "saturation_hud", "enchantment_glint", "potion_highlight"}) {
                 PulseClient.modules().get(id).setEnabled(true);
             }
@@ -548,7 +645,7 @@ public final class SmokeTest {
         step(10, () -> {
             Module blur = PulseClient.modules().get("motion_blur");
             blur.setEnabled(true);
-            ((NumberSetting) blur.setting("strength")).set(90.0);
+            for (Setting<?> setting : blur.settings()) if (setting.id().equals("strength")) ((NumberSetting) setting).set(90.0);
             mc.thePlayer.rotationYaw = 60;
         });
         step(1, () -> mc.thePlayer.rotationYaw += 25);

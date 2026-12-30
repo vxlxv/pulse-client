@@ -10,10 +10,13 @@ import java.util.List;
 import java.util.Locale;
 
 final class UhcBorder extends TextHudModule {
+    /** Minecraft's border is 60 million blocks wide until a server sets one. */
+    static final double NONE = 5.0e7;
+
     private final GameTracker tracker;
 
     UhcBorder(GameTracker tracker) {
-        super("uhc_border", "UHC Border Timer", "Shows UHC border size and shrink timing from WorldBorder", Category.MINIGAMES, "scan", 1, 0, 152.5, 180);
+        super("uhc_border", "UHC Border Timer", "Shows UHC border size and shrink timing from WorldBorder", Category.MINIGAMES, "scan", 1, 0, 152.5, 188);
         this.tracker = tracker;
     }
 
@@ -30,6 +33,10 @@ final class UhcBorder extends TextHudModule {
         }
         if (!"UHC".equals(tracker.mode()) || mc.theWorld == null) return lines;
         WorldBorder border = mc.theWorld.getWorldBorder();
+        if (border.getDiameter() > NONE) {
+            lines.add(new Line("Border", "none"));
+            return lines;
+        }
         long time = border.getTimeUntilTarget();
         boolean shrinking = time > 0 && border.getTargetSize() < border.getDiameter();
         boolean outside = mc.thePlayer != null

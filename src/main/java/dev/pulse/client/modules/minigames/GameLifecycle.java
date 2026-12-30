@@ -29,7 +29,6 @@ final class GameLifecycle {
         addMode("SKYWARS");
         addMode("UHC");
         addMode("DUELS");
-        duelModes.put(duelMode, new MinigameStats());
     }
 
     void observeSidebar(String foundMode, boolean running, long now) {
@@ -49,6 +48,15 @@ final class GameLifecycle {
         if (started || pendingLeave) finish(false);
         begin(foundMode);
     }
+
+    /** The player waits for another game, so the one they left is over for them. */
+    void waitingRoom() {
+        if (started || pendingLeave) finish(false);
+        finishedMode = null;
+    }
+
+    /** The mode while its game runs or its result is still on the screen, otherwise null. */
+    String visibleMode() { return started ? mode : finishedMode; }
 
     void pause(long now) {
         if (started && !pendingLeave) {
@@ -119,6 +127,7 @@ final class GameLifecycle {
     private void begin(String foundMode) {
         if (!totals.containsKey(foundMode)) return;
         mode = foundMode;
+        duelMode = "Duels";
         finishedMode = null;
         gameSerial++;
         started = true;

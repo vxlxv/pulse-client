@@ -23,7 +23,7 @@ public final class SaturationHud extends HudModule {
     private final ColorSetting barColor = add(new ColorSetting("barColor", "Bar colour", "", Theme.WARNING));
 
     public SaturationHud() {
-        super("saturation_hud", "Saturation HUD", "Shows your hidden saturation, which decides when you get hungry", Category.HUD, "drumstick", 1, 2, 62, -80);
+        super("saturation_hud", "Saturation HUD", "Shows your hidden saturation, which decides when you get hungry", Category.HUD, "drumstick", 1, 2, 62, -86);
     }
 
     /** Saturation can never exceed the food level. */

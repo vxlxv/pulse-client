@@ -13,8 +13,8 @@ import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 
 /** BedWars team purchases with real item icons. */
 final class BedWarsUpgrades extends HudModule {
@@ -27,6 +27,7 @@ final class BedWarsUpgrades extends HudModule {
 
     @Override protected void onEnable() { tracker.moduleEnabled(); }
     @Override protected void onDisable() { tracker.moduleDisabled(); }
+    @Override public boolean hasContent() { return "BEDWARS".equals(tracker.mode()) && !tracker.upgrades().isEmpty(); }
     @Override public float width(boolean preview) { return 70; }
     @Override public float height(boolean preview) { return 17 + (rowCount(preview) + 1) / 2 * 20; }
 

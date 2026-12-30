@@ -21,3 +21,7 @@ Gson, Netty, Guava, log4j, LWJGL and JNA come with Minecraft and are not bundled
 ## Only for building
 
 Gradle 8.8 (wrapper), Essential Loom 0.10.0, Architectury Pack200 0.1.3, Shadow 8.1.1, MCP stable_22, Mixin annotation processor 0.8.5, JUnit 5. JDK 21 runs Gradle, JDK 8 compiles.
+
+## Launcher
+
+Electron 45.8.3 (MIT) is part of the setup file; electron-builder 26.18.0 (MIT) only builds it. The launcher downloads Eclipse Temurin JRE 8, Minecraft and Forge from their own servers; none of them is redistributed.

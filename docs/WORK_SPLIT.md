@@ -10,7 +10,11 @@ Claude owns the architecture, reviews and integration. OpenAI Codex received fiv
 | D Social and chat | [D-social-chat](tasks/D-social-chat.md) | Delivered. Rewritten by Claude |
 | E Integrations | [E-integrations](tasks/E-integrations.md) | Unfinished, Codex usage limit reached. The Discord part could hang, because it read and wrote one pipe from two threads. Written by Claude |
 
-The delivered state is kept on the branches `codex/*`.
+## 1.0
+
+GitHub Copilot wrote the 13 minigame modules and their statistics page ([brief](tasks/F-minigames.md)), 13 of the 32 new modules. The first round was sent back with 16 points. The second was merged, after which Claude corrected the recognition of own purchases, teams without a bed, leaving and rejoining, forged chat lines and displays outside a game. Claude wrote the other 19 modules, the launcher and the setup.
+
+The delivered state of the Codex tasks is kept on the branches `codex/*`.
 
 ## Integration checklist, per task
 

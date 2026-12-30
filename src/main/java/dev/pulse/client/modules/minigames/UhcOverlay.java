@@ -12,7 +12,7 @@ final class UhcOverlay extends TextHudModule {
     private final GameTracker tracker;
 
     UhcOverlay(GameTracker tracker) {
-        super("uhc_overlay", "UHC Overlay", "Shows UHC players, own kills, border distance, height and healing items", Category.MINIGAMES, "heart-pulse", 1, 0, 152.5, 100);
+        super("uhc_overlay", "UHC Overlay", "Shows UHC players, own kills, border distance, height and healing items", Category.MINIGAMES, "heart-pulse", 1, 0, 152.5, 105);
         this.tracker = tracker;
     }
 
@@ -43,7 +43,7 @@ final class UhcOverlay extends TextHudModule {
         }
         lines.add(new Line("Players", String.valueOf(players)));
         lines.add(new Line("Kills", String.valueOf(tracker.ownKills())));
-        lines.add(new Line("Border", Math.round(distance) + " m"));
+        lines.add(new Line("Border", mc.theWorld.getWorldBorder().getDiameter() > UhcBorder.NONE ? "none" : Math.round(distance) + " m"));
         lines.add(new Line("Height", String.valueOf((int) mc.thePlayer.posY)));
         lines.add(new Line("Golden apples", String.valueOf(apples)));
         lines.add(new Line("Heads", String.valueOf(heads)));

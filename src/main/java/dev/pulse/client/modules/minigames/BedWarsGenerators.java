@@ -21,9 +21,9 @@ final class BedWarsGenerators extends HudModule {
 
     @Override protected void onEnable() { tracker.moduleEnabled(); }
     @Override protected void onDisable() { tracker.moduleDisabled(); }
-    @Override public boolean hasContent() { return "BEDWARS".equals(tracker.mode()); }
+    @Override public boolean hasContent() { return "BEDWARS".equals(tracker.mode()) && !currentEntries().isEmpty(); }
     @Override public float width(boolean preview) { return 70; }
-    @Override public float height(boolean preview) { return 40; }
+    @Override public float height(boolean preview) { return 6 + ((preview ? 4 : currentEntries().size()) + 1) / 2 * 17; }
 
     @Override protected void draw(float partialTicks, boolean preview) {
         List<Entry> entries = preview ? previewEntries() : currentEntries();

@@ -151,4 +151,35 @@ class MinigamesLogicTest {
         assertEquals(0, game.stats("UHC").games);
         assertEquals(0, game.stats("UHC").losses);
     }
+
+    @Test
+    void separatesOwnPurchasesAndEveryFormOfPlayerChat() {
+        assertEquals(MinigameParser.ChatEvent.Type.NONE, MinigameParser.parseChat("You purchased Wool", "Alice").type);
+        for (String line : new String[] {"[123\u272b] [MVP++] Bob: Episode 3", "Party > [VIP] Bob: Alarm trap was set off!", "<Bob> Episode 3", "Guild > Bob [GM]: Episode 3"}) {
+            assertEquals(MinigameParser.ChatEvent.Type.NONE, MinigameParser.parseChat(line, "Alice").type, line);
+        }
+        assertEquals(MinigameParser.ChatEvent.Type.EPISODE, MinigameParser.parseChat("--- Episode 3 ---", "Alice").type);
+        assertEquals("Red", MinigameParser.parseChat("BED DESTRUCTION > Red Bed was deep fried by Alice!", "Alice").team);
+        assertTrue(MinigameParser.parseChat("Alice died.", "Alice").isDeathOf("Alice"));
+    }
+
+    @Test
+    void bedWarsGoesOnWhenNoBedIsLeft() {
+        assertTrue(MinigameParser.hasRunningLines("BEDWARS", Arrays.asList("R Red: 2 YOU", "B Blue: 1")));
+        assertFalse(MinigameParser.isTeamRow("Map: Lighthouse"));
+    }
+
+    @Test
+    void waitingForAnotherGameEndsTheOneThatWasLeft() {
+        GameLifecycle game = new GameLifecycle();
+        game.observeSidebar("BEDWARS", true, 0);
+        game.chat(MinigameParser.parseChat("Bob was killed by Alice.", "Alice"), "Alice");
+        game.pause(1000);
+        assertNull(game.visibleMode());
+        game.waitingRoom();
+        assertEquals(1, game.stats("BEDWARS").losses);
+        game.observeSidebar("BEDWARS", true, 2000);
+        assertEquals(0, game.kills());
+        assertEquals("BEDWARS", game.visibleMode());
+    }
 }
