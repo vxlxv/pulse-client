@@ -6,12 +6,13 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { after, before, beforeEach, test } = require('node:test');
-const { ACCENTS, cleanAccent } = require('../src/accents');
+const { ACCENTS, cleanAccent, clientAccent, syncAccent } = require('../src/accents');
 const { Accounts } = require('../src/accounts');
 const { Auth } = require('../src/auth');
 const { downloadAll } = require('../src/download');
 const { launchArguments, layout } = require('../src/game');
 const { mavenPath, mergeLibraries, allowedOnWindows } = require('../src/libraries');
+const { icoOf, removeOldIcons, saveIcon } = require('../src/icon');
 const { Library, isFileName } = require('../src/library');
 const { takeOver } = require('../src/takeover');
 const { clientAsset, setupAsset } = require('../src/updates');
@@ -349,4 +350,56 @@ test('the launcher offers the accent colours of the client and refuses broken on
   assert.equal(cleanAccent({ accent: 'constructor' }).accent, 'Pulse');
   assert.deepEqual(cleanAccent({ accent: 'Custom', accentColors: ['#123456', '#ABCDEF'] }), { accent: 'Custom', accentColors: ['#123456', '#ABCDEF'] });
   assert.deepEqual(cleanAccent({ accentColors: ['red;', '#123456'] }).accentColors, ACCENTS.Pulse);
+});
+
+test('launcher and clients share one accent, and a change on either side wins', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pulse-accent-'));
+  try {
+    const [a, b, fresh] = ['a', 'b', 'fresh'].map((name) => path.join(folder, name, 'pulse', 'client.json'));
+    const write = (file, options) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(options)); };
+    const emerald = { accent: 'Emerald', accentColors: ACCENTS.Pulse };
+    write(a, { profile: 'PvP', client: { general: { notifications: false }, interface: { uiScale: 1.2, accent: 'Pulse' } } });
+    // An older client knows no accent, a new installation has no file: both take the shared one.
+    write(b, { client: { interface: { uiScale: 1 } } });
+    assert.deepEqual(syncAccent(emerald, [a, b, fresh], { adopt: false }), emerald);
+    for (const file of [a, b, fresh]) assert.equal(clientAccent(file).accent, 'Emerald');
+    const kept = JSON.parse(fs.readFileSync(a, 'utf8'));
+    assert.deepEqual([kept.profile, kept.client.general.notifications, kept.client.interface.uiScale], ['PvP', false, 1.2]);
+    // The player picks own colours in one client.
+    write(b, { client: { interface: { accent: 'Custom', accentFirst: '#FF123456', accentSecond: '#80ABCDEF' } } });
+    const custom = syncAccent(emerald, [a, b, fresh]);
+    assert.deepEqual(custom, { accent: 'Custom', accentColors: ['#123456', '#abcdef'] });
+    assert.deepEqual(clientAccent(a), custom);
+    assert.deepEqual(syncAccent(custom, [a, b, fresh]), custom);
+    // Unknown names and damaged files are left alone.
+    fs.writeFileSync(a, '{ damaged');
+    assert.deepEqual(syncAccent(custom, [a, b]), custom);
+    assert.equal(fs.readFileSync(a, 'utf8'), '{ damaged');
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('icons are written as Windows expects them and old ones are removed', () => {
+  const picture = (size) => {
+    const png = Buffer.alloc(40);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
+    png.writeUInt32BE(size, 16);
+    png.writeUInt32BE(size, 20);
+    return png;
+  };
+  const icon = icoOf([picture(16), picture(256)]);
+  assert.deepEqual([icon.readUInt16LE(2), icon.readUInt16LE(4), icon[6], icon[22], icon.readUInt32LE(18), icon.readUInt32LE(34)], [1, 2, 16, 0, 38, 78]);
+  assert.throws(() => icoOf([Buffer.from('not a picture, but long enough')]));
+  assert.throws(() => icoOf([picture(300)]));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pulse-icon-'));
+  try {
+    const first = saveIcon(folder, [picture(16)]);
+    const second = saveIcon(folder, [picture(32)]);
+    fs.writeFileSync(path.join(folder, 'icon-mine.ico'), '');
+    removeOldIcons(folder, second);
+    assert.deepEqual([fs.existsSync(first), fs.existsSync(second), fs.existsSync(path.join(folder, 'icon-mine.ico'))], [false, true, true]);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });

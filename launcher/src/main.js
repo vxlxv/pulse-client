@@ -4,10 +4,11 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { ACCENTS, cleanAccent } = require('./accents');
+const { ACCENTS, cleanAccent, sameAccent, syncAccent } = require('./accents');
 const { Accounts } = require('./accounts');
 const { Auth } = require('./auth');
 const { install, launchArguments, layout } = require('./game');
+const { removeOldIcons, saveIcon } = require('./icon');
 const { KINDS, Library } = require('./library');
 const { addInstallation } = require('./official');
 const { takeOver } = require('./takeover');
@@ -36,7 +37,7 @@ const auth = new Auth(config.microsoftClientId);
 
 let window;
 let accounts;
-let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false, version: NEWEST, ...cleanAccent({}) };
+let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false, version: NEWEST, ...cleanAccent({}), accentShared: false, accentWaits: false };
 let login = null;
 let busy = false;
 let game = null;
@@ -66,12 +67,65 @@ function loadSettings() {
   }
 }
 
+const saveSettings = () => fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
+
+/**
+ * Shares the accent with the clients. {@code chosenHere} means that the player just picked it in the launcher.
+ * While the game runs it keeps its own copy of the settings, so the choice is handed over when it has closed.
+ */
+function shareAccent({ chosenHere = false } = {}) {
+  if (chosenHere && game) {
+    settings.accentWaits = true;
+    saveSettings();
+    return;
+  }
+  const clients = VERSIONS.map(({ id }) => layout(root, id).game).filter((folder) => fs.existsSync(folder)).map((folder) => path.join(folder, 'pulse', 'client.json'));
+  const before = { accent: settings.accent, accentColors: settings.accentColors };
+  // Before 1.5.0 both had their own accent; one chosen in the launcher then counts.
+  const firstTime = !settings.accentShared && before.accent !== 'Pulse';
+  try {
+    const after = syncAccent(before, clients, { adopt: !chosenHere && !settings.accentWaits && !firstTime });
+    if (sameAccent(before, after) && settings.accentShared && !settings.accentWaits) return;
+    settings = cleanSettings({ ...settings, ...after, accentShared: true, accentWaits: false });
+    saveSettings();
+    send('accent', {});
+  } catch {
+    // A file is in use; tried again when the window gets the focus.
+  }
+}
+
+/** Shortcuts that the setup made for this launcher. */
+function shortcuts() {
+  return [app.getPath('desktop'), path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')].map((folder) => path.join(folder, 'Pulse Client.lnk')).filter((file) => {
+    try {
+      return shell.readShortcutLink(file).target.toLowerCase() === process.execPath.toLowerCase();
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Shows an icon in the title bar, the task bar and on the shortcuts. Without pictures it is the original one. */
+function setIcon(pictures) {
+  const own = Array.isArray(pictures) && pictures.length > 0 && pictures.length <= 8;
+  const file = own ? saveIcon(root, pictures.map((picture) => Buffer.from(String(picture), 'base64'))) : path.join(assets, 'icon.ico');
+  window.setIcon(file);
+  if (!app.isPackaged) return;
+  for (const link of shortcuts()) {
+    const icon = own ? file : process.execPath;
+    if ((shell.readShortcutLink(link).icon || process.execPath).toLowerCase() !== icon.toLowerCase()) shell.writeShortcutLink(link, 'update', { target: process.execPath, icon, iconIndex: 0 });
+  }
+  removeOldIcons(root, file);
+}
+
 function cleanSettings(values) {
   const memory = Number(values.memory);
   return {
     memory: Number.isFinite(memory) ? Math.round(Math.min(Math.max(memory, 1024), Math.max(1024, totalMemory - 1024))) : settings.memory,
     keepOpen: values.keepOpen === true,
     ...cleanAccent(values),
+    accentShared: values.accentShared === true,
+    accentWaits: values.accentWaits === true,
     version: VERSIONS.some(({ id }) => id === values.version) && values.version !== VERSIONS[0].id ? values.version : NEWEST
   };
 }
@@ -101,6 +155,7 @@ async function prepare(id) {
   if (notice) send('notice', notice);
   await install(root, id, report);
   await update(layout(root, id));
+  shareAccent();
 }
 
 async function updateInstalled() {
@@ -174,6 +229,7 @@ function start(session, id) {
   const ended = (problem) => {
     if (!game) return;
     game = null;
+    shareAccent();
     window.show();
     send('game', { running: false, problem });
     installSetup();
@@ -232,8 +288,10 @@ const handlers = {
   }),
 
   setSettings(values) {
+    const before = settings;
     settings = cleanSettings({ ...settings, ...values });
-    fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
+    saveSettings();
+    if (!sameAccent(before, settings)) shareAccent({ chosenHere: true });
     return settings;
   },
 
@@ -259,6 +317,7 @@ const handlers = {
     if (Object.hasOwn(PAGES, target) && PAGES[target]) return shell.openExternal(PAGES[target]);
     return undefined;
   },
+  setIcon,
   copy: (text) => clipboard.writeText(String(text)),
   minimize: () => window.minimize(),
   close: () => window.close()
@@ -277,6 +336,7 @@ function createWindow() {
     window.show();
     checkForUpdates();
   });
+  window.on('focus', () => { if (!game) shareAccent(); });
   window.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 }
 
@@ -288,6 +348,7 @@ app.on('second-instance', () => {
 app.on('window-all-closed', () => app.quit());
 app.whenReady().then(() => {
   loadSettings();
+  shareAccent();
   const vault = {
     available: () => safeStorage.isEncryptionAvailable(),
     encrypt: (text) => safeStorage.encryptString(text),

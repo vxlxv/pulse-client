@@ -2,8 +2,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 const calls = ['state', 'login', 'cancelLogin', 'signOut', 'play', 'playOfficial', 'setSettings', 'installed', 'setMod', 'remove', 'addFiles',
-  'categories', 'search', 'install', 'open', 'minimize', 'close', 'copy'];
-const events = ['progress', 'login', 'game', 'notice'];
+  'categories', 'search', 'install', 'open', 'setIcon', 'minimize', 'close', 'copy'];
+const events = ['progress', 'login', 'game', 'notice', 'accent'];
 
 const api = {};
 for (const name of calls) api[name] = (...args) => ipcRenderer.invoke(name, ...args);

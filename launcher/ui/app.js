@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 let state;
 let toastTimer;
 let searchNumber = 0;
+let iconColors = '';
 /** What the library shows, and the categories of each kind once they are known. */
 const shelf = { kind: 'mod', view: 'browse', categories: {} };
 const NAMES = { mod: 'mods', resourcepack: 'texture packs', shader: 'shaders' };
@@ -81,10 +82,46 @@ function paint([first, second]) {
   for (const [name, value] of Object.entries(values)) document.documentElement.style.setProperty(name, isDefault ? '' : value);
 }
 
+/** The logo as pictures for the window and the shortcuts; none for the original look. */
+function iconPictures(colors) {
+  if (colors.join() === state.accents.Pulse.join()) return [];
+  const beat = [...document.querySelector('.logo polyline').points];
+  return [16, 24, 32, 48, 64, 128, 256].map((size) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const pen = canvas.getContext('2d');
+    pen.scale(size / 100, size / 100);
+    const fill = pen.createLinearGradient(0, 0, 100, 0);
+    fill.addColorStop(0, colors[0]);
+    fill.addColorStop(1, colors[1]);
+    pen.fillStyle = fill;
+    pen.beginPath();
+    pen.roundRect(0, 0, 100, 100, 28);
+    pen.fill();
+    pen.strokeStyle = '#fff';
+    pen.lineWidth = 8.5;
+    pen.lineCap = 'round';
+    pen.lineJoin = 'round';
+    pen.beginPath();
+    for (const { x, y } of beat) pen.lineTo(x, y);
+    pen.stroke();
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+}
+
+function showIcon(colors) {
+  if (iconColors === colors.join()) return;
+  iconColors = colors.join();
+  // The launcher works just as well with its old icon.
+  window.pulse.setIcon(iconPictures(colors));
+}
+
 function showAccents() {
   const { accent, accentColors } = state.settings;
   const pairs = { ...state.accents, Custom: accentColors };
   paint(pairs[accent]);
+  showIcon(pairs[accent]);
   $('custom').hidden = accent !== 'Custom';
   [$('first').value, $('second').value] = accentColors;
   $('accents').replaceChildren(...Object.entries(pairs).map(([name, colors]) => {
@@ -333,6 +370,7 @@ for (const id of ['first', 'second']) {
   });
 }
 
+window.pulse.on('accent', refresh);
 window.pulse.on('progress', ({ text, fraction }) => {
   $('progress').hidden = !text;
   $('progress-text').textContent = fraction === null ? text : `${text}  ${Math.floor(fraction * 100)}%`;
