@@ -23,6 +23,7 @@ import dev.pulse.client.modules.minigames.MinigameModules;
 import dev.pulse.client.modules.scene.SceneModules;
 import dev.pulse.client.modules.screen.ScreenModules;
 import dev.pulse.client.modules.social.SocialModules;
+import dev.pulse.client.modules.track.TrackModules;
 import dev.pulse.client.modules.visual.VisualModules;
 import dev.pulse.client.service.Keybinds;
 import dev.pulse.client.service.Notifications;
@@ -76,6 +77,7 @@ public final class PulseClient implements ClientModInitializer {
         CoreModules.register(modules);
         HudModules.register(modules);
         InfoModules.register(modules);
+        TrackModules.register(modules);
         CombatModules.register(modules);
         CosmeticModules.register(modules);
         VisualModules.register(modules);

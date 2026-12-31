@@ -18,6 +18,7 @@ import dev.pulse.client.modules.minigames.MinigameModules;
 import dev.pulse.client.modules.scene.SceneModules;
 import dev.pulse.client.modules.screen.ScreenModules;
 import dev.pulse.client.modules.social.SocialModules;
+import dev.pulse.client.modules.track.TrackModules;
 import dev.pulse.client.modules.visual.VisualModules;
 import dev.pulse.client.service.Keybinds;
 import dev.pulse.client.service.Notifications;
@@ -81,6 +82,7 @@ public class PulseClient {
         SceneModules.register(modules);
         ScreenModules.register(modules);
         InfoModules.register(modules);
+        TrackModules.register(modules);
         MinigameModules.register(modules);
         IntegrationModules.register(modules);
 
