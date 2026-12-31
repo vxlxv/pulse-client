@@ -25,7 +25,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       TRIAL: ${{ github.event_name == 'push' || inputs.force || false }}
       GH_TOKEN: ${{ github.token }}
@@ -51,7 +51,7 @@ jobs:
         if: steps.look.outputs.version
         run: |
           sudo apt-get update -q
-          sudo apt-get install -qy xvfb libgl1-mesa-dri mesa-vulkan-drivers libopenal1
+          sudo apt-get install -qy xvfb libgl1 libglx-mesa0 libgl1-mesa-dri mesa-vulkan-drivers libopenal1
 
       - name: Build and run the unit tests
         if: steps.look.outputs.version
@@ -62,17 +62,18 @@ jobs:
           chmod +x gradlew smoke.sh ../fabric/smoke.sh
           ./gradlew build --console=plain 2>&1 | tee ../unit.log
           # Fetches what the test in the game needs; that one runs without a connection to Gradle's servers.
-          ./gradlew smokeCommand --console=plain -q
+          ./gradlew downloadAssets smokeCommand --console=plain -q
       - name: Test in the game
         if: steps.look.outputs.version
         working-directory: latest
         env:
-          SMOKE_JOBS: 1
-          SMOKE_TIMEOUT: 900
-          LIBGL_ALWAYS_SOFTWARE: 1
+          SMOKE_JOBS: 2
+          SMOKE_TIMEOUT: 600
+          # The machine has no graphics card; the game accepts a software one only with this.
+          JAVA_TOOL_OPTIONS: -Drenderpearl.vulkan.allowcpudevice=true
         run: |
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1280x720x24" ./smoke.sh audit hud world fight host 2>&1 | tee ../game.log
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" sh -c "./smoke.sh audit && ./smoke.sh hud world fight && ./smoke.sh host" 2>&1 | tee ../game.log
       - name: Keep the pictures and logs
         if: always() && steps.look.outputs.version
         uses: actions/upload-artifact@v5
