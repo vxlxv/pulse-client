@@ -25,5 +25,5 @@ Without UPnP you can forward the TCP port to your computer in the router's setti
 - Everybody you give the address to learns your home IP address. That tells roughly where you live, and allows overloading your connection. Give it only to people you trust.
 - Pulse has no public list of servers. Only people who know the address find yours, but programs search the internet for open servers. Leave "Only invited players can join" on.
 - Every player is checked with Mojang, so nobody can join under someone else's name. Pulse does not let you switch that off.
-- The 1.8.9 server is from 2015. Pulse starts it with Mojang's protection against Log4Shell, but it gets no other security updates. For a public server 1.21.11 is the better choice.
+- The 1.8.9 server is from 2015. Pulse starts it with Mojang's protection against Log4Shell, but it gets no other security updates. For a public server a newer version is the better choice.
 - The server needs memory of its own, 2 GB by default, besides the game.

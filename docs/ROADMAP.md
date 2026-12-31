@@ -13,6 +13,9 @@
 
 - [x] **9 Minecraft 1.21.11:** all modules on Fabric, version choice in the launcher
 - [x] **10 Cosmetics:** 24 free designs
+- [x] **12 The newest Minecraft (26.4.1)**
+- [x] **13 Library:** mods, texture packs and shaders in the launcher and on the website
+- [/] **14 New Minecraft versions by themselves:** the whole process runs, but there has been no new version since
 - [/] **11 Hosting:** works on the own computer; making a server public is not yet tested with a real router
 
 ## Still to be tested
@@ -22,7 +25,7 @@
 - [ ] Minigame displays on Hypixel
 - [ ] Starting through the official Minecraft Launcher
 - [ ] A public server: a friend joins from another network, with real accounts
-- [ ] Test with more mods than OptiFine (1.8.9) and Sodium and Iris (1.21.11)
+- [ ] Test with more mods than OptiFine (1.8.9) and Sodium and Iris (newer versions)
 - [ ] Iris with a shader pack switched on
 
 ## Later

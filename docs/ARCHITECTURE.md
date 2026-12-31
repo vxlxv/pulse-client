@@ -2,7 +2,7 @@
 
 ## Platform
 
-This file describes the 1.8.9 client; what differs on 1.21.11 has its own section.
+This file describes the 1.8.9 client; the newer ones have their own sections.
 
 Minecraft 1.8.9, Forge 11.15.1.2318, Java 8, MCP stable_22, Mixin 0.7.11 (shaded into the JAR). Built with Essential's Loom 0.10 on Gradle 8.8. 1.8.9 is the standard PvP version and Forge its best-supported loader.
 
@@ -41,6 +41,14 @@ Minecraft 1.8.9, Forge 11.15.1.2318, Java 8, MCP stable_22, Mixin 0.7.11 (shaded
 - **Events:** a small event bus of its own with the events the modules know; `event/GameEvents` feeds it from Fabric's callbacks, mixins do the rest.
 - **Drawing:** the game collects the interface first and draws it later, so there are no direct OpenGL calls. Shapes in the world go through `render/WorldShapes`.
 - **Light, sky and weather** act on the client's own copy of the environment attributes; the server's values stay untouched.
+
+## The client for the newest Minecraft
+
+`latest/` has no copy of the client. Its build takes the sources of `fabric/`, applies the renames in `renames.txt` (names that only changed in Minecraft), and replaces the files that also exist in `latest/src`. Mixins that are not listed in its own `pulse.core.mixins.json` are left out.
+
+- **What differs a lot** between Minecraft versions sits in small classes of its own (`render/HurtOverlay`, `modules/visual/MotionBlurPass`, `smoke/SmokeGame`), so that `latest/` replaces little.
+- **`MixinTargetsTest`** compares every mixin with the classes of the game and names each place that no longer fits. The test part `audit` does the same inside the running game.
+- `gradle.properties` holds everything that belongs to one Minecraft version. [New Minecraft versions](NEW_VERSIONS.md) describes how it changes.
 
 ## Performance
 

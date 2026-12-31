@@ -26,6 +26,10 @@ Claude wrote the 1.21.11 client and the version choice in the launcher. GitHub C
 
 GitHub Copilot wrote the class that asks the router to forward a port, and its tests ([brief](tasks/I-port-mapper.md)). **It was not merged**, and Claude rewrote both: the search gave up before slow routers answer, one unusable network adapter ended it, and an error without a number counted as success. Claude wrote the cosmetics, the hosting and everything else. The delivered state is on the branch `copilot/i-port-mapper`.
 
+## 1.4
+
+GitHub Copilot wrote the website with its library ([brief](tasks/J-website.md)). Before merging, Claude cut the requests to Modrinth from one per card to one per download, fixed categories that mixed when changing tabs quickly, and updated the texts. Claude wrote the client for 26.4.1, the library in the launcher and the automatic support for new versions.
+
 The delivered state of the Codex tasks is kept on the branches `codex/*`.
 
 ## Integration checklist, per task

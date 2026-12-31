@@ -1,6 +1,6 @@
 # Features
 
-All 140 modules exist for Minecraft 1.8.9 and 1.21.11. Where they differ is listed under [Differences on 1.21.11](#differences-on-12111).
+All 140 modules exist for Minecraft 1.8.9, 1.21.11 and the newest version (26.4.1). Where they differ is listed under [Differences on newer versions](#differences-on-newer-versions).
 
 `[x]` implemented and tested in the game · `[/]` implemented, part of it not testable without a real server · `[!]` implemented, needs external access to be tested
 
@@ -232,9 +232,9 @@ All free, in the Cosmetics tab: one click puts a design on, another takes it off
 
 How it works and what to know before you make it public: [Hosting](HOSTING.md).
 
-## Differences on 1.21.11
+## Differences on newer versions
 
-| Module | On 1.21.11 |
+| Module | On 1.21.11 and newer |
 |---|---|
 | 1.7 Animations | Swinging while using items, a steady hand that does not sink after an attack, red armour. No block hitting, because swords cannot block; sneaking is already smooth. The attack cooldown itself stays |
 | Crosshair | Can show a bar until the next hit has full strength |

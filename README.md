@@ -1,10 +1,12 @@
 # Pulse Client
 
-A modern, fair-play client for **Minecraft 1.8.9 and 1.21.11**: customisable HUD, visual tweaks, quality-of-life tools, free capes and bandanas, a server of your own for friends, and optional Spotify and Discord integrations. Built on Forge (1.8.9) and Fabric (1.21.11), so it runs alongside other mods, including Sodium and Iris.
+A modern, fair-play client for **the newest Minecraft (26.4.1), 1.21.11 and 1.8.9**: customisable HUD, visual tweaks, quality-of-life tools, free capes and bandanas, a server of your own for friends, and optional Spotify and Discord integrations. Built on Forge (1.8.9) and Fabric (all newer versions), so it runs alongside other mods, including Sodium and Iris.
+
+**[Website](https://vxlxv.github.io/pulse-client/)** · **[Mod, texture pack and shader library](https://vxlxv.github.io/pulse-client/library.html)**
 
 ## Install
 
-**[Download the setup for Windows](https://github.com/vxlxv/pulse-client/releases/latest/download/PulseClientSetup.exe)**, run it, choose the version and press Play. It downloads Java, Minecraft, Forge or Fabric, and the client. You need an account that owns Minecraft: Java Edition and the official Minecraft Launcher, where you sign in.
+**[Download the setup for Windows](https://github.com/vxlxv/pulse-client/releases/latest/download/PulseClientSetup.exe)**, run it and press Play; the newest Minecraft is already chosen. It downloads Java, Minecraft, Forge or Fabric, and the client. You need an account that owns Minecraft: Java Edition and the official Minecraft Launcher, where you sign in.
 
 Prefer your own Forge or Fabric installation? Take the JAR from the [latest release](https://github.com/vxlxv/pulse-client/releases/latest), see [Installing](docs/INSTALL.md). Press **Right Shift** in game to open the menu.
 
@@ -33,8 +35,10 @@ cd fabric
 ./smoke.sh               # automated in-client test, results in fabric/build/smoke
 ```
 
+The client for the newest Minecraft is in `latest/`. It uses the sources of `fabric/` plus what differs, and needs JDK 25; the commands are the same. New Minecraft versions are built, tested and published [automatically](docs/NEW_VERSIONS.md).
+
 ## More
 
-[Installing](docs/INSTALL.md) · [Changelog](CHANGELOG.md) · [Dependencies](docs/DEPENDENCIES.md) · [Features and status](docs/FEATURES.md) · [Hosting a server](docs/HOSTING.md) · [Launcher](docs/LAUNCHER.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Work split](docs/WORK_SPLIT.md)
+[Installing](docs/INSTALL.md) · [Changelog](CHANGELOG.md) · [Dependencies](docs/DEPENDENCIES.md) · [Features and status](docs/FEATURES.md) · [Hosting a server](docs/HOSTING.md) · [Launcher](docs/LAUNCHER.md) · [New Minecraft versions](docs/NEW_VERSIONS.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Work split](docs/WORK_SPLIT.md)
 
 Pulse Client is not affiliated with Mojang or Microsoft. Bundled: Inter (SIL OFL 1.1), Lucide icons (ISC), SpongePowered Mixin (MIT).
