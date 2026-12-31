@@ -2,13 +2,16 @@ package dev.pulse.client.modules.track;
 
 import dev.pulse.client.hud.HudModule;
 import dev.pulse.client.module.Category;
+import dev.pulse.client.modules.hud.ItemIcons;
 import dev.pulse.client.render.Theme;
+import dev.pulse.client.service.Stacks;
 import dev.pulse.client.setting.BooleanSetting;
-import net.minecraft.core.Holder;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.tags.EnchantmentTags;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,9 +24,9 @@ public final class EnchantmentDisplay extends HudModule {
     }
 
     private static ItemStack held(boolean preview) {
-        ItemStack held = mc.player == null ? null : dev.pulse.client.service.Stacks.held(mc.player);
+        ItemStack held = mc.player == null ? null : Stacks.held(mc.player);
         if (held != null && !held.getEnchantments().isEmpty()) return held;
-        return preview ? dev.pulse.client.service.Stacks.worn(net.minecraft.world.item.Items.DIAMOND_SWORD, 0.2f) : null;
+        return preview ? Stacks.worn(Items.DIAMOND_SWORD, 0.2f) : null;
     }
 
     @Override public boolean hasContent() { return mc.player != null && held(false) != null; }
@@ -41,7 +44,7 @@ public final class EnchantmentDisplay extends HudModule {
 
     @Override protected void draw(float partialTicks, boolean preview) {
         ItemStack stack = held(preview);
-        if (stack != null && icon.on()) dev.pulse.client.modules.hud.ItemIcons.draw(stack, 3, 3);
+        if (stack != null && icon.on()) ItemIcons.draw(stack, 3, 3);
         float x = icon.on() ? 24 : 5;
         float y = 3;
         for (EnchantmentEntry line : entries(preview)) {

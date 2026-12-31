@@ -1,5 +1,6 @@
 package dev.pulse.client;
 
+import dev.pulse.client.modules.track.PlayTime;
 import dev.pulse.client.config.ClientSettings;
 import dev.pulse.client.config.ConfigManager;
 import dev.pulse.client.hud.HudLayouts;
@@ -102,6 +103,7 @@ public class PulseClient {
     /** Called by the mixin on Minecraft.shutdownMinecraftApplet. */
     public static void onShutdown() {
         if (config != null) config.saveNow();
+        if (modules != null && modules.get("play_time") instanceof PlayTime) ((PlayTime) modules.get("play_time")).save();
         if (host != null) host.shutdown();
         if (updater != null) updater.installOnExit();
         Tasks.shutdown();

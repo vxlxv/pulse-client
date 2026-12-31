@@ -1,5 +1,6 @@
 package dev.pulse.client.smoke;
 
+import dev.pulse.client.modules.chat.ChatCalculator;
 import dev.pulse.client.modules.hosting.ServerHost;
 import com.google.gson.JsonObject;
 import dev.pulse.client.PulseClient;
@@ -21,6 +22,7 @@ import dev.pulse.client.modules.screen.InventorySearch;
 import dev.pulse.client.modules.social.SocialModules;
 import dev.pulse.client.modules.visual.Freelook;
 import dev.pulse.client.service.Stacks;
+import dev.pulse.client.service.Texts;
 import dev.pulse.client.setting.BooleanSetting;
 import dev.pulse.client.setting.ModeSetting;
 import dev.pulse.client.setting.TextSetting;
@@ -31,6 +33,7 @@ import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
 import dev.pulse.client.ui.screen.PulseMenuScreen;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
@@ -123,6 +126,8 @@ public final class SmokeTest {
             case "world" -> {
                 planVisuals();
                 planScene();
+                planExtras();
+                planTrack();
                 planFeatures();
             }
             case "fight" -> {
@@ -282,6 +287,90 @@ public final class SmokeTest {
         shot("24-zoom");
         step(5, () -> PulseClient.modules().get("zoom").onBindReleased());
     }
+
+    private void planTrack() {
+        String[] track = {"play_time", "distance_travelled", "death_counter", "cps_graph", "speed_graph", "spawn_compass", "portal_coordinates", "enchantment_display", "countdown"};
+        step(30, () -> {
+            only(track);
+            PulseClient.modules().get("countdown").onBindPressed();
+            mc.options.keyUp.setDown( true);
+        });
+        step(5, () -> mc.options.keyUp.setDown( false));
+        step(5, () -> {
+            for (String id : track) check(((HudModule) PulseClient.modules().get(id)).hasContent() || id.equals("enchantment_display"), id + " shows nothing");
+        });
+        shot("94-track");
+        step(5, () -> mc.setScreen(new HudEditorScreen(null)));
+        shot("94-track-editor");
+        step(5, () -> mc.setScreen(null));
+    }
+
+    /** The modules of 1.5: chat, markings in the world, particles and picture overlays. */
+    private void planExtras() {
+        List<Component> history = new ArrayList<>();
+        step(5, () -> {
+            only("compact_chat", "chat_mentions", "chat_word_filter", "chat_calculator");
+            ((TextSetting) setting("chat_word_filter", "words")).set("cheap gold");
+            mc.gui.getChat().clearMessages(true);
+            for (int i = 0; i < 3; i++) chat("<Alex> the same again");
+            chat("<Alex> hello " + Texts.ownName());
+            chat("<Bob> cheap gold at my shop");
+            mc.setScreen(new ChatScreen("=3s+12", false));
+        });
+        shot("90-chat");
+        step(5, () -> {
+            for (GuiMessage line : ((ChatComponentAccessor) mc.gui.getChat()).pulse$history()) history.add(line.content());
+            check(history.size() == 3, "compact_chat keeps " + history.size() + " messages instead of 3");
+            check(((ChatComponentAccessor) mc.gui.getChat()).pulse$drawn().size() == 2, "the chat draws " + ((ChatComponentAccessor) mc.gui.getChat()).pulse$drawn().size() + " lines instead of 2");
+            check(((ChatCalculator) PulseClient.modules().get("chat_calculator")).result().equals("= 204"), "chat_calculator shows nothing");
+            mc.setScreen(null);
+            only("breadcrumbs", "ruler", "light_overlay", "item_labels", "copy_coordinates");
+            ((NumberSetting) setting("light_overlay", "radius")).set(12.0);
+            onServer(player -> {
+                clear(player);
+                SmokeGame.time(player, 18000);
+                look(player, 0, 35);
+                player.getInventory().setItem(0, Stacks.worn(Items.DIAMOND_SWORD, 0.4f));
+                player.getInventory().setItem(1, Stacks.worn(Items.IRON_PICKAXE, 0.9f));
+                player.getInventory().setItem(10, new ItemStack(Items.GOLDEN_APPLE));
+                player.getInventory().setItem(11, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
+                ItemEntity apples = new ItemEntity(player.level(), player.getX() + 1, player.getY(), player.getZ() + 5, new ItemStack(Items.GOLDEN_APPLE, 3));
+                apples.setPickUpDelay(2000);
+                player.level().addFreshEntity(apples);
+            });
+        });
+        step(10, () -> {
+            PulseClient.modules().get("ruler").onBindPressed();
+            PulseClient.modules().get("copy_coordinates").onBindPressed();
+            check(mc.keyboardHandler.getClipboard().matches("-?\\d+ -?\\d+ -?\\d+"), "copy_coordinates copied " + mc.keyboardHandler.getClipboard());
+            mc.options.keyUp.setDown( true);
+        });
+        step(20, () -> {
+            mc.options.keyUp.setDown( false);
+            turn(40, 35);
+        });
+        step(10, () -> {
+            PulseClient.modules().get("ruler").onBindPressed();
+            turn(180, 25);
+        });
+        shot("91-breadcrumbs");
+        step(5, () -> turn(20, 20));
+        shot("91-ruler-light");
+        step(30, () -> {
+            only("particle_aura", "step_particles", "vignette", "night_light", "cinema_bars", "photo_grid", "durability_numbers");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
+        shot("92-overlays");
+        step(10, () -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            only("rarity_colors", "durability_numbers");
+            mc.setScreen(new InventoryScreen(mc.player));
+        });
+        shot("93-slots");
+        step(5, () -> mc.setScreen(null));
+    }
+
+    private void chat(String text) { mc.gui.getChat().addMessage(Component.literal(text)); }
 
     /** World, appearance and inventory modules. */
     private void planScene() {
@@ -492,7 +581,7 @@ public final class SmokeTest {
             });
         });
         // Several ticks can pass within one frame, and the target is only determined per frame.
-        step(15, () -> only("reach_display", "combo_counter", "hit_sound", "hit_marker", "hit_color", "old_animations", "net_graph", "saturation_hud", "enchantment_glint", "potion_highlight"));
+        step(15, () -> only("reach_display", "combo_counter", "hit_sound", "hit_marker", "kill_effect", "hit_color", "old_animations", "net_graph", "saturation_hud", "enchantment_glint", "potion_highlight"));
         step(12, this::hit);
         // Longer than the target is immune, even if the server lags behind a little.
         step(20, () -> {

@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.AxisAlignedBB;
 import org.lwjgl.opengl.GL11;
 
+import java.util.List;
+
 /** Coloured shapes at world coordinates, hidden behind blocks like everything else. */
 final class WorldShapes {
     private WorldShapes() { }
@@ -45,6 +47,42 @@ final class WorldShapes {
         color(argb);
         GL11.glLineWidth(width);
         RenderGlobal.drawSelectionBoundingBox(box);
+    }
+
+    /** Lines from x, y, z to x, y, z. Call outside begin and end. */
+    static void lines(List<double[]> segments, int argb, float width) {
+        if (segments.isEmpty()) return;
+        begin();
+        color(argb);
+        GL11.glLineWidth(width);
+        WorldRenderer buffer = Tessellator.getInstance().getWorldRenderer();
+        buffer.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION);
+        for (double[] s : segments) {
+            buffer.pos(s[0], s[1], s[2]).endVertex();
+            buffer.pos(s[3], s[4], s[5]).endVertex();
+        }
+        Tessellator.getInstance().draw();
+        end();
+    }
+
+    /** Text that faces the viewer. Call outside begin and end. */
+    static void text(String text, double x, double y, double z, int argb, float size) {
+        Minecraft mc = Minecraft.getMinecraft();
+        RenderManager camera = mc.getRenderManager();
+        float scale = 0.025f * size / 0.55f;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x - camera.viewerPosX, y - camera.viewerPosY, z - camera.viewerPosZ);
+        GlStateManager.rotate(-camera.playerViewY, 0, 1, 0);
+        GlStateManager.rotate(mc.gameSettings.thirdPersonView == 2 ? -camera.playerViewX : camera.playerViewX, 1, 0, 0);
+        GlStateManager.scale(-scale, -scale, scale);
+        GlStateManager.enableDepth();
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        mc.fontRendererObj.drawString(text, -mc.fontRendererObj.getStringWidth(text) / 2, 0, argb);
+        GlStateManager.disableBlend();
+        GlStateManager.color(1, 1, 1, 1);
+        GlStateManager.popMatrix();
     }
 
     static void fill(AxisAlignedBB box, int argb) {

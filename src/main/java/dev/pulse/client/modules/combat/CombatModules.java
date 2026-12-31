@@ -13,14 +13,17 @@ public final class CombatModules {
         ComboCounter combo = new ComboCounter();
         HitSound sound = new HitSound();
         HitMarker marker = new HitMarker();
+        KillEffect kill = new KillEffect();
         modules.register(reach);
         modules.register(combo);
         modules.register(sound);
         modules.register(marker);
+        modules.register(kill);
         hits.add(reach);
         hits.add(combo);
         hits.add(sound);
         hits.add(marker);
+        hits.add(kill);
         modules.register(new HitColor());
         modules.register(new BowCharge());
         modules.register(new RodIndicator());

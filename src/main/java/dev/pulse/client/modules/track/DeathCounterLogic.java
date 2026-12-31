@@ -2,17 +2,21 @@ package dev.pulse.client.modules.track;
 
 /** Counts alive-to-dead transitions once, independent of respawn object replacement. */
 final class DeathCounterLogic {
-    private boolean alive = true;
+    private boolean alive;
     private int deaths;
     private long lastAliveAt;
+    private boolean started;
 
-    void start(long now) {
-        alive = true;
+    void clear() {
+        alive = false;
+        started = false;
         deaths = 0;
-        lastAliveAt = now;
     }
 
     void update(boolean isAlive, long now) {
+        // The time starts when the player is first seen alive, not in the main menu.
+        if (!started && !isAlive) return;
+        started = true;
         if (alive && !isAlive) {
             deaths++;
             alive = false;

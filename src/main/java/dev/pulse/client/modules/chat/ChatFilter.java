@@ -38,7 +38,8 @@ final class ChatFilter {
         return filters;
     }
 
-    private static Predicate<String> rule(String text) {
+    /** Null if the text is unusable. */
+    static Predicate<String> rule(String text) {
         if (text.isEmpty()) return null;
         if (text.length() < 3 || !text.startsWith("/") || !text.endsWith("/")) {
             String literal = text.toLowerCase(Locale.ROOT);

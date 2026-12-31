@@ -1,6 +1,6 @@
 # Features
 
-All 140 modules exist for Minecraft 1.8.9, 1.21.11 and the newest version (26.4.1). Where they differ is listed under [Differences on newer versions](#differences-on-newer-versions).
+All 170 modules exist for Minecraft 1.8.9, 1.21.11 and the newest version (26.4.1). Where they differ is listed under [Differences on newer versions](#differences-on-newer-versions).
 
 `[x]` implemented and tested in the game · `[/]` implemented, part of it not testable without a real server · `[!]` implemented, needs external access to be tested
 
@@ -213,6 +213,41 @@ All 140 modules exist for Minecraft 1.8.9, 1.21.11 and the newest version (26.4.
 | [/] | Duels Stats | Counted from the games you play with Pulse |  |
 
 The minigame displays read the English sidebar and chat wording used by Hypixel. They were tested in the game against imitated sidebars and chat lines, not on a real server; other wording is not recognised. Statistics count only games played with Pulse, because Hypixel does not allow API keys in public mods. A game you leave counts as lost after three minutes or when you join the next one.
+
+### New in 1.5
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Step Particles | Particles behind your feet | Only you see them |
+| [x] | Particle Aura | Particles around you: ring, spiral or crown | Only you see them |
+| [x] | Item Labels | Names and amounts above dropped items | |
+| [x] | Breadcrumbs | A line along the way you came | |
+| [x] | Ruler | Measures between two blocks, with a key | |
+| [x] | Light Overlay | Marks blocks around you where monsters can spawn | |
+| [x] | Rarity Colors | Coloured slots behind rare items | |
+| [x] | Vignette | Darker edges of the picture | |
+| [x] | Night Light | Warmer colours, always or between two hours | |
+| [x] | Cinema Bars | Black bars for a film format | |
+| [x] | Photo Grid | Lines that help to compose screenshots | |
+| [x] | Kill Effect | An effect where an opponent you hit dies | Only you see it |
+| [x] | Durability Numbers | Remaining durability on the item | |
+| [x] | Hunger Alert | Warns when you are hungry | The warning itself is not covered by the game test |
+| [x] | Break Reminder | Reminds you of a break after some playing time | |
+| [x] | Idle Saver | Fewer FPS while you do nothing | |
+| [x] | Copy Coordinates | Copies your position with a key | |
+| [x] | Compact Chat | Repeated messages become one with a counter | |
+| [x] | Chat Word Filter | Hides messages with your words or patterns | |
+| [x] | Chat Mentions | Marks messages with your name or your words, with a sound | |
+| [x] | Chat Calculator | Type = and a sum in the chat to see the result | Nothing is sent until you press Enter |
+| [x] | Play Time | Time in worlds and on servers, today and in total | Counts while it is switched on |
+| [x] | Distance Travelled | Blocks moved in this session, by kind of movement | |
+| [x] | Death Counter | Deaths in this session and time survived | |
+| [x] | CPS Graph | Clicks per second over time | |
+| [x] | Speed Graph | Your speed over time | |
+| [x] | Spawn Compass | Arrow and distance to the world spawn | Overworld only, hidden while coordinates are hidden |
+| [x] | Portal Coordinates | Matching coordinates in the Nether or Overworld | Hidden while coordinates are hidden |
+| [x] | Enchantment Display | Enchantments of the held item | Curses are red on newer versions |
+| [x] | Countdown | Counts down to a notification; its key starts, pauses and resets it | |
 
 ## Cosmetics (1.3)
 

@@ -1,6 +1,7 @@
 package dev.pulse.client.smoke;
 
 import java.util.function.BooleanSupplier;
+import dev.pulse.client.modules.chat.ChatCalculator;
 import dev.pulse.client.modules.hosting.ServerHost;
 import com.google.gson.JsonObject;
 import dev.pulse.client.PulseClient;
@@ -18,13 +19,16 @@ import dev.pulse.client.modules.visual.Freelook;
 import dev.pulse.client.setting.ModeSetting;
 import dev.pulse.client.setting.NumberSetting;
 import dev.pulse.client.setting.Setting;
+import dev.pulse.client.setting.TextSetting;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.HudEditorScreen;
 import dev.pulse.client.ui.screen.MainMenuScreen;
 import dev.pulse.client.ui.screen.PulseMenuScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ChatLine;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiDisconnected;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.multiplayer.ServerData;
@@ -54,6 +58,7 @@ import net.minecraft.util.BlockPos;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.IChatComponent;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.EnumDifficulty;
@@ -233,6 +238,9 @@ public final class SmokeTest {
         planFeatures();
         planCombat();
         planMinigames();
+        planExtras();
+        planTrack();
+        // Ends with every module switched on, as the check below expects.
         planScene();
         step(20, () -> PulseClient.config().saveNow());
         step(2, () -> {
@@ -356,7 +364,7 @@ public final class SmokeTest {
         });
         measure("all off", module -> false);
         measure("defaults", Module::enabledByDefault);
-        measure("all on", module -> true);
+        measure("all on", module -> !module.id().equals("idle_saver")); // it limits the frame rate of a test without input
         measure("all off again", module -> false);
         step(5, () -> {
             for (Module module : PulseClient.modules().all()) module.setEnabled(true);
@@ -597,6 +605,100 @@ public final class SmokeTest {
         for (String id : ids) if (PulseClient.modules().get(id) == null) throw new IllegalStateException(id);
     }
 
+    private void planTrack() {
+        String[] track = {"play_time", "distance_travelled", "death_counter", "cps_graph", "speed_graph", "spawn_compass", "portal_coordinates", "enchantment_display", "countdown"};
+        step(30, () -> {
+            only(track);
+            PulseClient.modules().get("countdown").onBindPressed();
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), true);
+        });
+        step(5, () -> KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), false));
+        step(5, () -> {
+            for (String id : track) check(((HudModule) PulseClient.modules().get(id)).hasContent() || id.equals("enchantment_display"), id + " shows nothing");
+        });
+        shot("94-track");
+        step(5, () -> mc.displayGuiScreen(new HudEditorScreen(null)));
+        shot("94-track-editor");
+        step(5, () -> mc.displayGuiScreen(null));
+    }
+
+    /** The modules of 1.5: chat, markings in the world, particles and picture overlays. */
+    private void planExtras() {
+        List<IChatComponent> history = new ArrayList<>();
+        step(5, () -> {
+            only("compact_chat", "chat_mentions", "chat_word_filter", "chat_calculator");
+            ((TextSetting) setting("chat_word_filter", "words")).set("cheap gold");
+            mc.ingameGUI.getChatGUI().clearChatMessages();
+            for (int i = 0; i < 3; i++) chat("<Alex> the same again");
+            chat("<Alex> hello " + mc.getSession().getUsername());
+            chat("<Bob> cheap gold at my shop");
+            mc.displayGuiScreen(new GuiChat("=3s+12"));
+        });
+        shot("90-chat");
+        step(5, () -> {
+            for (ChatLine line : ((GuiNewChatAccessor) mc.ingameGUI.getChatGUI()).pulse$history()) history.add(line.getChatComponent());
+            check(history.size() == 3, "compact_chat keeps " + history.size() + " messages instead of 3");
+            check(((GuiNewChatAccessor) mc.ingameGUI.getChatGUI()).pulse$drawn().size() == 2, "the chat draws " + ((GuiNewChatAccessor) mc.ingameGUI.getChatGUI()).pulse$drawn().size() + " lines instead of 2");
+            check(((ChatCalculator) PulseClient.modules().get("chat_calculator")).result().equals("= 204"), "chat_calculator shows nothing");
+            mc.displayGuiScreen(null);
+            only("breadcrumbs", "ruler", "light_overlay", "item_labels", "copy_coordinates");
+            ((NumberSetting) setting("light_overlay", "radius")).set(12.0);
+            turn(0, 35);
+            onServer(player -> {
+                World world = player.worldObj;
+                for (Object entity : new ArrayList<>(world.loadedEntityList)) if (entity instanceof EntityLiving || entity instanceof EntityItem) ((Entity) entity).setDead();
+                world.setWorldTime(18000);
+                ItemStack sword = new ItemStack(Items.diamond_sword);
+                sword.setItemDamage(620);
+                ItemStack pickaxe = new ItemStack(Items.iron_pickaxe);
+                pickaxe.setItemDamage(225);
+                player.inventory.mainInventory[0] = sword;
+                player.inventory.mainInventory[1] = pickaxe;
+                player.inventory.mainInventory[10] = new ItemStack(Items.golden_apple);
+                player.inventory.mainInventory[11] = new ItemStack(Items.golden_apple, 1, 1);
+                EntityItem apples = new EntityItem(world, player.posX + 1, player.posY, player.posZ + 5, new ItemStack(Items.golden_apple, 3));
+                apples.setPickupDelay(2000);
+                world.spawnEntityInWorld(apples);
+            });
+        });
+        step(10, () -> {
+            PulseClient.modules().get("ruler").onBindPressed();
+            PulseClient.modules().get("copy_coordinates").onBindPressed();
+            check(GuiScreen.getClipboardString().matches("-?\\d+ -?\\d+ -?\\d+"), "copy_coordinates copied " + GuiScreen.getClipboardString());
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), true);
+        });
+        step(20, () -> {
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), false);
+            turn(40, 35);
+        });
+        step(10, () -> {
+            PulseClient.modules().get("ruler").onBindPressed();
+            turn(180, 25);
+        });
+        shot("91-breadcrumbs");
+        step(5, () -> turn(20, 20));
+        shot("91-ruler-light");
+        step(30, () -> {
+            only("particle_aura", "step_particles", "vignette", "night_light", "cinema_bars", "photo_grid", "durability_numbers");
+            mc.gameSettings.thirdPersonView = 1;
+        });
+        shot("92-overlays");
+        step(10, () -> {
+            mc.gameSettings.thirdPersonView = 0;
+            only("rarity_colors", "durability_numbers");
+            mc.displayGuiScreen(new GuiInventory(mc.thePlayer));
+        });
+        shot("93-slots");
+        step(5, () -> mc.displayGuiScreen(null));
+    }
+
+    private void chat(String text) { mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(text)); }
+
+    private void turn(float yaw, float pitch) {
+        mc.thePlayer.rotationYaw = yaw;
+        mc.thePlayer.rotationPitch = pitch;
+    }
+
     /** World, appearance and inventory modules. */
     private void planScene() {
         step(30, () -> {
@@ -810,7 +912,7 @@ public final class SmokeTest {
         });
         // Several ticks can pass within one frame, and the target is only determined per frame.
         step(15, () -> {
-            for (String id : new String[] {"reach_display", "combo_counter", "hit_sound", "hit_marker", "hit_color", "old_animations", "net_graph", "saturation_hud", "enchantment_glint", "potion_highlight"}) {
+            for (String id : new String[] {"reach_display", "combo_counter", "hit_sound", "hit_marker", "kill_effect", "hit_color", "old_animations", "net_graph", "saturation_hud", "enchantment_glint", "potion_highlight"}) {
                 PulseClient.modules().get(id).setEnabled(true);
             }
             mc.thePlayer.inventory.currentItem = 0;

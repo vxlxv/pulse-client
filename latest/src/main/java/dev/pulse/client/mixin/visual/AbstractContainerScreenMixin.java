@@ -1,7 +1,9 @@
 package dev.pulse.client.mixin.visual;
 
+import dev.pulse.client.modules.screen.DurabilityNumbers;
 import dev.pulse.client.modules.screen.InventorySearch;
 import dev.pulse.client.modules.visual.PotionHighlight;
+import dev.pulse.client.modules.visual.RarityColors;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
@@ -22,8 +24,14 @@ public abstract class AbstractContainerScreenMixin extends AbstractWidget {
     private AbstractContainerScreenMixin(int x, int y, int width, int height, Component message) { super(x, y, width, height, message); }
 
     @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
-    private void pulse$behindSlot(GuiGraphicsExtractor graphics, CallbackInfo ci) { if (slot.isActive()) PotionHighlight.drawBehind(graphics, slot.getItem(), getX() + 1, getY() + 1); }
+    private void pulse$behindSlot(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (slot.isActive()) RarityColors.drawBehind(graphics, slot.getItem(), getX() + 1, getY() + 1);
+        if (slot.isActive()) PotionHighlight.drawBehind(graphics, slot.getItem(), getX() + 1, getY() + 1);
+    }
 
     @Inject(method = "extractWidgetRenderState", at = @At("RETURN"))
-    private void pulse$overSlot(GuiGraphicsExtractor graphics, CallbackInfo ci) { if (slot.isActive()) InventorySearch.drawOver(graphics, slot.getItem(), getX() + 1, getY() + 1); }
+    private void pulse$overSlot(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (slot.isActive()) DurabilityNumbers.drawOver(graphics, slot.getItem(), getX() + 1, getY() + 1);
+        if (slot.isActive()) InventorySearch.drawOver(graphics, slot.getItem(), getX() + 1, getY() + 1);
+    }
 }

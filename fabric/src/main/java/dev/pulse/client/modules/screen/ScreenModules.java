@@ -22,5 +22,9 @@ public final class ScreenModules {
         modules.register(new SoundFilter());
         modules.register(new VanillaHud());
         modules.register(new ServerTps());
+        modules.register(new DurabilityNumbers());
+        modules.register(new HungerAlert());
+        modules.register(new BreakReminder());
+        modules.register(new IdleSaver());
     }
 }

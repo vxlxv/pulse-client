@@ -2,9 +2,11 @@ package dev.pulse.client.modules.track;
 
 import dev.pulse.client.hud.HudModule;
 import dev.pulse.client.module.Category;
+import dev.pulse.client.modules.hud.ItemIcons;
 import dev.pulse.client.setting.BooleanSetting;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -22,14 +24,14 @@ public final class EnchantmentDisplay extends HudModule {
     private static ItemStack held(boolean preview) {
         ItemStack held = mc.thePlayer == null ? null : mc.thePlayer.getHeldItem();
         if (held != null && held.getEnchantmentTagList() != null) return held;
-        return preview ? new ItemStack(net.minecraft.init.Items.diamond_sword) : null;
+        return preview ? new ItemStack(Items.diamond_sword) : null;
     }
 
     @Override public boolean hasContent() { return mc.thePlayer != null && held(false) != null; }
 
     @Override public float width(boolean preview) {
         float width = icon.on() ? 20 : 0;
-        for (String line : names(preview)) width = Math.max(width, icon.on() ? 20 + textWidth(line) : textWidth(line)) ;
+        for (String line : names(preview)) width = Math.max(width, icon.on() ? 20 + textWidth(line) : textWidth(line));
         return width + 8;
     }
 
@@ -40,7 +42,7 @@ public final class EnchantmentDisplay extends HudModule {
 
     @Override protected void draw(float partialTicks, boolean preview) {
         ItemStack stack = held(preview);
-        if (stack != null && icon.on()) dev.pulse.client.modules.hud.ItemIcons.draw(stack, 3, 3);
+        if (stack != null && icon.on()) ItemIcons.draw(stack, 3, 3);
         float x = icon.on() ? 24 : 5;
         float y = 3;
         for (String line : names(preview)) {

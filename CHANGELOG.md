@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (2026-12-31)
+
+- **30 new modules**, 170 in total, for all three Minecraft versions: ruler, breadcrumbs, light overlay, item labels, particle aura, kill effect, rarity colours, durability numbers, night light, cinema bars, chat calculator, mentions, play time, CPS and speed graphs, spawn compass, countdown and more. All are listed in docs/FEATURES.md
+- **One accent colour for everything:** choose it in the launcher or in the client, the other one follows. The launcher icon, in its window and on the desktop and start menu shortcuts, takes the colour too
+- Fixed on 1.21.11 and 26.4.1: the setting that limits the FPS in the background had no effect
+
 ## 1.4.0 (2026-12-31)
 
 - **Minecraft 26.4.1**, the newest version, with all 140 modules. The launcher marks it "(newest)" and chooses it for new players

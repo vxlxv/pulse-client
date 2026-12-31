@@ -12,11 +12,18 @@ public final class ChatModules {
         ChatState.timestamps = new ChatTimestamps();
         ChatState.copy = new ChatCopy();
         ChatState.style = new ChatStyle();
+        ChatState.compact = new CompactChat();
+        ChatState.words = new ChatWordFilter();
+        ChatState.mentions = new ChatMentions();
         modules.register(ChatState.tabs);
         modules.register(ChatState.timestamps);
         modules.register(ChatState.search);
         modules.register(ChatState.copy);
         modules.register(ChatState.style);
+        modules.register(ChatState.compact);
+        modules.register(ChatState.words);
+        modules.register(ChatState.mentions);
+        modules.register(new ChatCalculator());
         modules.register(new ScoreboardModule());
         modules.register(new BarsModule());
         // Shared by three modules, so it is always subscribed and checks which of them are enabled.

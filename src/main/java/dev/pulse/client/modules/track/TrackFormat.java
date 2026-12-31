@@ -8,7 +8,10 @@ final class TrackFormat {
 
     static float wrapAngle(float angle) { return ((angle % 360) + 360) % 360; }
 
-    static float angleTo(float from, float to) { return ((TrackFormat.wrapAngle(to - from) + 540) % 360) - 180; }
+    static float angleTo(float from, float to) { return ((wrapAngle(to - from) + 540) % 360) - 180; }
+
+    /** How far to turn right, in degrees, from a view direction to a place; negative means left. Yaw 0 looks along +z, 90 along -x. */
+    static float turnTo(float yaw, double dx, double dz) { return angleTo(yaw, (float) Math.toDegrees(Math.atan2(-dx, dz))); }
 
     static String roman(int level) {
         String[] values = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};

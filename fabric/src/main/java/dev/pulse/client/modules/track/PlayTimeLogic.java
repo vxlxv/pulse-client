@@ -1,32 +1,41 @@
 package dev.pulse.client.modules.track;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /** Play-time totals and per-day values retained for 30 local days. */
 final class PlayTimeLogic {
     private final List<Day> days = new ArrayList<>();
     private long totalWorld;
     private long totalServer;
-    private long lastNow = -1;
 
     void clear() {
         days.clear();
         totalWorld = 0;
         totalServer = 0;
-        lastNow = -1;
     }
 
+    /** Values that cannot be read count as nothing. */
     void read(JsonObject json) {
         clear();
+        try {
+            parse(json);
+        } catch (RuntimeException e) {
+            clear();
+        }
+    }
+
+    private void parse(JsonObject json) {
         if (json != null) {
             if (json.has("totalWorld")) totalWorld = json.get("totalWorld").getAsLong();
             if (json.has("totalServer")) totalServer = json.get("totalServer").getAsLong();
             if (json.has("days") && json.get("days").isJsonObject()) {
-                for (java.util.Map.Entry<String, com.google.gson.JsonElement> entry : json.get("days").getAsJsonObject().entrySet()) {
+                for (Map.Entry<String, JsonElement> entry : json.get("days").getAsJsonObject().entrySet()) {
                     JsonObject value = entry.getValue().getAsJsonObject();
                     days.add(new Day(entry.getKey(), value.has("world") ? value.get("world").getAsLong() : 0,
                             value.has("server") ? value.get("server").getAsLong() : 0));
@@ -48,7 +57,6 @@ final class PlayTimeLogic {
         Day value = day(day);
         if (world) value.world += millis;
         else value.server += millis;
-        lastNow = now;
         trim();
     }
 

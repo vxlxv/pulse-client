@@ -30,6 +30,10 @@ GitHub Copilot wrote the class that asks the router to forward a port, and its t
 
 GitHub Copilot wrote the website with its library ([brief](tasks/J-website.md)). Before merging, Claude cut the requests to Modrinth from one per card to one per download, fixed categories that mixed when changing tabs quickly, and updated the texts. Claude wrote the client for 26.4.1, the library in the launcher and the automatic support for new versions.
 
+## 1.5
+
+GitHub Copilot wrote the nine tracking modules ([brief](tasks/K-track.md)), 9 of the 30 new modules. In review Claude corrected the spawn compass, which pointed the wrong way, the graphs, which showed old values again after 30 seconds, the play time, which counted the time a computer slept and could fail on a damaged file, the death counter, which counted time in the main menu, a countdown of zero, and colours that did not follow the accent. Claude wrote the other 21 modules, the shared accent colour and the icon.
+
 The delivered state of the Codex tasks is kept on the branches `codex/*`.
 
 ## Integration checklist, per task

@@ -12,13 +12,13 @@ The **Library** in the launcher has mods, texture packs and shaders from Modrint
 
 1. Start Minecraft 1.8.9 once with the normal launcher, then close it.
 2. Download the Forge **11.15.1.2318** installer for 1.8.9 from files.minecraftforge.net, run it and choose "Install client".
-3. Copy `pulse-client-1.4.0.jar` into the `mods` folder of your Minecraft directory (`%APPDATA%\.minecraft\mods` on Windows). Create the folder if it is missing.
+3. Copy `pulse-client-1.5.0.jar` into the `mods` folder of your Minecraft directory (`%APPDATA%\.minecraft\mods` on Windows). Create the folder if it is missing.
 4. Choose the Forge profile in the launcher and press Play.
 
 ## By hand, 1.21.11 and newer
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or newer for your Minecraft version.
-2. Copy [Fabric API](https://modrinth.com/mod/fabric-api) for the same version and `pulse-client-mc<version>-1.4.0.jar` into the `mods` folder.
+2. Copy [Fabric API](https://modrinth.com/mod/fabric-api) for the same version and `pulse-client-mc<version>-1.5.0.jar` into the `mods` folder.
 3. Choose the Fabric profile in the launcher and press Play.
 
 **Right Shift** opens the Pulse menu in the game.

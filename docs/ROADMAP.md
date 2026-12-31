@@ -6,7 +6,7 @@
 - [x] **2 Visual foundation:** main menu, mod menu, settings, HUD framework and editor, keybinds, layouts
 - [x] **3 Core features:** CPS, FPS, hitboxes, Stream Mode, auto armor, friends
 - [!] **4 Integrations:** Spotify and Discord are complete; not yet tested with real accounts
-- [/] **5 Modules:** all 140 implemented; the minigame displays and four others have parts that need a real multiplayer server, see [FEATURES](FEATURES.md)
+- [/] **5 Modules:** all 170 implemented; the minigame displays and four others have parts that need a real multiplayer server, see [FEATURES](FEATURES.md)
 - [x] **6 Polish:** performance measured, OptiFine tested, HUD defaults without overlaps
 - [x] **7 Distribution:** setup file, launcher, release JAR, changelog, installation guide
 - [!] **8 Microsoft login in the launcher:** implemented, waits for an application approved by Mojang, see [LAUNCHER](LAUNCHER.md)

@@ -1,5 +1,6 @@
 package dev.pulse.client;
 
+import dev.pulse.client.modules.track.PlayTime;
 import dev.pulse.client.config.ClientSettings;
 import dev.pulse.client.config.ConfigManager;
 import dev.pulse.client.event.EventBus;
@@ -106,6 +107,7 @@ public final class PulseClient implements ClientModInitializer {
     /** Called by the mixin on Minecraft.destroy. */
     public static void onShutdown() {
         if (config != null) config.saveNow();
+        if (modules != null && modules.get("play_time") instanceof PlayTime) ((PlayTime) modules.get("play_time")).save();
         if (host != null) host.shutdown();
         if (updater != null) updater.installOnExit();
         Tasks.shutdown();

@@ -11,6 +11,4 @@ final class MidnightLogic {
     private MidnightLogic() { }
 
     static String day(long now) { return DAY.format(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()); }
-
-    static boolean crossed(long from, long to) { return !day(from).equals(day(to)); }
 }

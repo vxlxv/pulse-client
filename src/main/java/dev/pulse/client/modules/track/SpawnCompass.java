@@ -33,17 +33,14 @@ public final class SpawnCompass extends HudModule {
         double dx = spawn.getX() - px;
         double dz = spawn.getZ() - pz;
         double distance = Math.sqrt(dx * dx + dz * dz);
-        float target = (float) (Math.atan2(dx, dz) * 180 / Math.PI);
-        float relative = TrackFormat.angleTo(TrackFormat.wrapAngle(yaw + 180), target);
-        float rad = (float) (relative * Math.PI / 180);
+        double rad = Math.toRadians(TrackFormat.turnTo(yaw, dx, dz));
         float cx = 27;
-        float cy = 27;
-        float tipX = cx + (float) Math.sin(rad) * 18;
-        float tipY = cy - (float) Math.cos(rad) * 18;
-        Render2D.line(cx, cy, tipX, tipY, 2, Theme.CYAN);
-        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad - 0.6) * 7, tipY + (float) Math.cos(rad - 0.6) * 7, 2, Theme.CYAN);
-        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad + 0.6) * 7, tipY + (float) Math.cos(rad + 0.6) * 7, 2, Theme.CYAN);
-        String text = TrackFormat.distance(distance);
-        smallText(text, cx, 47, textColor.argb());
+        float cy = 22;
+        float tipX = cx + (float) Math.sin(rad) * 16;
+        float tipY = cy - (float) Math.cos(rad) * 16;
+        Render2D.line(2 * cx - tipX, 2 * cy - tipY, tipX, tipY, 2, Theme.secondary());
+        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad - 0.6) * 7, tipY + (float) Math.cos(rad - 0.6) * 7, 2, Theme.secondary());
+        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad + 0.6) * 7, tipY + (float) Math.cos(rad + 0.6) * 7, 2, Theme.secondary());
+        smallText(TrackFormat.distance(distance), cx, 44, textColor.argb());
     }
 }

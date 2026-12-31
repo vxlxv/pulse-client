@@ -13,16 +13,18 @@ public final class Countdown extends HudModule {
     private final NumberSetting minutes = add(new NumberSetting("minutes", "Minutes", "Countdown minutes", 5, 0, 180, 1));
     private final NumberSetting seconds = add(new NumberSetting("seconds", "Seconds", "Countdown seconds", 0, 0, 59, 1));
     private final CountdownTimer timer = new CountdownTimer();
-    private long configured;
+    private long configured = -1;
     private boolean notified;
 
     public Countdown() {
-        super("countdown", "Countdown", "Countdown timer started and paused with the module keybind", Category.HUD, "hourglass");
+        super("countdown", "Countdown", "Counts down to a notification. The key of this module starts, pauses and resets it", Category.HUD, "hourglass");
     }
 
     @Override public void onBindPressed() {
         setEnabled(true);
+        configure();
         timer.press(System.currentTimeMillis());
+        notified = false;
     }
 
     @Override protected void onEnable() {
@@ -46,7 +48,7 @@ public final class Countdown extends HudModule {
         configure();
         long now = System.currentTimeMillis();
         timer.update(now);
-        if (timer.isFinished() && !notified) {
+        if (timer.isFinished() && timer.duration() > 0 && !notified) {
             notified = true;
             PulseClient.notifications().success("Countdown", "Time is up");
             if (mc.thePlayer != null) mc.thePlayer.playSound("note.pling", 0.6f, 0.8f);
@@ -58,10 +60,10 @@ public final class Countdown extends HudModule {
 
     @Override protected void draw(float partialTicks, boolean preview) {
         long remaining = preview ? 2 * 60 * 1000 + 30 * 1000 : timer.remaining(System.currentTimeMillis());
-        String text = TrackFormat.time(remaining);
+        String text = TrackFormat.time(remaining + 999);
         text(text, 6, 4, timer.isRunning() ? Theme.SUCCESS : textColor.argb());
         float progress = preview ? 0.65f : timer.duration() <= 0 ? 0 : (float) remaining / timer.duration();
         Render2D.rect(6, 18, 74, 3, 0x40000000);
-        Render2D.rect(6, 18, 74 * Math.max(0, Math.min(1, progress)), 3, Theme.CYAN);
+        Render2D.rect(6, 18, 74 * Math.max(0, Math.min(1, progress)), 3, Theme.secondary());
     }
 }

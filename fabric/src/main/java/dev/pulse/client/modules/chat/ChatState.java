@@ -1,7 +1,9 @@
 package dev.pulse.client.modules.chat;
 
 import com.google.common.collect.MapMaker;
+import dev.pulse.client.mixin.chat.ChatComponentAccessor;
 import dev.pulse.client.service.Texts;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.ComponentRenderUtils;
@@ -17,6 +19,7 @@ import java.util.Map;
 public final class ChatState {
     /** Guava compares weak keys by identity, so equal messages stay separate and dropped ones are forgotten. */
     private static final Map<Component, Long> ARRIVAL = new MapMaker().weakKeys().makeMap();
+    private static final Map<Component, Integer> COUNT = new MapMaker().weakKeys().makeMap();
     private static final Map<FormattedCharSequence, Component> SOURCE = new MapMaker().weakKeys().makeMap();
 
     static ChatTabs tabs;
@@ -24,6 +27,9 @@ public final class ChatState {
     static ChatTimestamps timestamps;
     static ChatCopy copy;
     static ChatStyle style;
+    static CompactChat compact;
+    static ChatWordFilter words;
+    static ChatMentions mentions;
 
     private ChatState() { }
 
@@ -36,8 +42,9 @@ public final class ChatState {
 
     /** Replaces vanilla's line wrapping: filters, adds the timestamp, then wraps. */
     public static List<FormattedCharSequence> layout(Component message, int width, Font font) {
-        ARRIVAL.putIfAbsent(message, System.currentTimeMillis());
         String plain = plain(message);
+        if (ARRIVAL.putIfAbsent(message, System.currentTimeMillis()) == null) arrived(message, plain);
+        if (words.isEnabled() && words.hides(plain)) return Collections.emptyList();
         if (tabs.isEnabled() && !tabs.accepts(plain) || search.isEnabled() && !search.accepts(plain)) return Collections.emptyList();
         MutableComponent shown = Component.empty();
         ChatStyle active = activeStyle();
@@ -47,9 +54,26 @@ public final class ChatState {
             if (!active.shadow.on()) shown.withStyle(base -> base.withShadowColor(0));
         }
         if (timestamps.isEnabled()) shown.append(timestamps.prefix(arrival(message)));
-        List<FormattedCharSequence> lines = ComponentRenderUtils.wrapComponents(shown.append(message), width, font);
+        if (mentions.marks(plain)) shown.append(Component.literal("\u00bb ").withStyle(ChatFormatting.GOLD));
+        shown.append(message);
+        if (COUNT.containsKey(message)) shown.append(Component.literal(" (x" + COUNT.get(message) + ")").withStyle(ChatFormatting.GRAY));
+        List<FormattedCharSequence> lines = ComponentRenderUtils.wrapComponents(shown, width, font);
         for (FormattedCharSequence line : lines) if (line != FormattedCharSequence.EMPTY) SOURCE.put(line, message);
         return lines;
+    }
+
+    /** A message arrived for the first time: announces mentions and takes the place of an equal one just before it. */
+    private static void arrived(Component message, String plain) {
+        mentions.arrived(plain);
+        if (!compact.isEnabled()) return;
+        int count = compact.arrived(plain, System.currentTimeMillis());
+        ChatComponentAccessor chat = (ChatComponentAccessor) Minecraft.getInstance().gui.getChat();
+        if (count == 1 || chat.pulse$history().isEmpty()) return;
+        Component previous = chat.pulse$history().get(0).content();
+        if (!plain(previous).equals(plain)) return;
+        COUNT.put(message, count);
+        chat.pulse$history().remove(0);
+        chat.pulse$drawn().removeIf(line -> source(line.content()) == previous);
     }
 
     /** Lays out the whole history again after a filter or format changed. */

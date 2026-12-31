@@ -8,6 +8,8 @@ final class GraphWindow {
     private final double[] values = new double[MAX_SECONDS];
     private final long[] timestamps = new long[MAX_SECONDS];
 
+    GraphWindow() { clear(); }
+
     void clear() { Arrays.fill(values, 0); Arrays.fill(timestamps, -1); }
 
     void record(long now, double value) {
@@ -44,5 +46,9 @@ final class GraphWindow {
         return highest;
     }
 
-    double current(long now) { return values[(int) ((now / 1000) % MAX_SECONDS)]; }
+    /** The value of this second, or of the one before while this one has none yet. */
+    double current(long now) {
+        double[] latest = shown(now, 5);
+        return timestamps[(int) (now / 1000 % MAX_SECONDS)] == now / 1000 ? latest[4] : latest[3];
+    }
 }

@@ -9,6 +9,8 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import java.util.Locale;
+
 public final class SpeedGraph extends HudModule {
     private static final float GRAPH = 24;
     private final NumberSetting seconds = add(new NumberSetting("seconds", "Time window", "Seconds of speed history shown", 10, 5, 30, 1, " s"));
@@ -51,17 +53,18 @@ public final class SpeedGraph extends HudModule {
         long now = System.currentTimeMillis();
         int window = seconds.asInt();
         double[] values = preview ? sample(window) : graph.shown(now, window);
-        double highest = 1;
+        double highest = 0;
         for (double value : values) if (value > highest) highest = value;
         double current = preview ? 5.2 : graph.current(now);
-        text("SPEED " + String.format(java.util.Locale.ROOT, "%.1f", current) + "  HIGH " + String.format(java.util.Locale.ROOT, "%.1f", highest), 6, 3, textColor.argb());
+        text("SPEED " + String.format(Locale.ROOT, "%.1f", current) + "  HIGH " + String.format(Locale.ROOT, "%.1f", highest), 6, 3, textColor.argb());
+        highest = Math.max(1, highest);
         float bottom = 14 + GRAPH;
         Render2D.rect(6, bottom, 114, 0.5f, 0x40FFFFFF);
         for (int i = 1; i < window; i++) {
-            float x1 = 6 + (i - 1) * 114f / window;
-            float x2 = 6 + i * 114f / window;
+            float x1 = 6 + (i - 1) * 114f / (window - 1);
+            float x2 = 6 + i * 114f / (window - 1);
             Render2D.line(x1, bottom - (float) (GRAPH * values[i - 1] / highest), x2,
-                    bottom - (float) (GRAPH * values[i] / highest), 1, Theme.CYAN);
+                    bottom - (float) (GRAPH * values[i] / highest), 1, Theme.secondary());
         }
     }
 

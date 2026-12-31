@@ -16,7 +16,7 @@ public final class DeathCounter extends TextHudModule {
         super("death_counter", "Death Counter", "Deaths in this session and time survived since the last one", Category.HUD, "skull");
     }
 
-    @Override protected void onEnable() { logic.start(System.currentTimeMillis()); }
+    @Override protected void onEnable() { logic.clear(); }
 
     @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;

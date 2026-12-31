@@ -5,6 +5,8 @@ import dev.pulse.client.module.Category;
 import dev.pulse.client.render.Render2D;
 import dev.pulse.client.render.Theme;
 import dev.pulse.client.service.Privacy;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 
 public final class SpawnCompass extends HudModule {
     public SpawnCompass() {
@@ -12,7 +14,7 @@ public final class SpawnCompass extends HudModule {
     }
 
     @Override public boolean hasContent() {
-        return mc.player != null && mc.level != null && mc.level.dimension().identifier().toString().equals("minecraft:overworld")
+        return mc.player != null && mc.level != null && mc.level.dimension() == Level.OVERWORLD
                 && !Privacy.get().hideCoordinates();
     }
 
@@ -25,21 +27,18 @@ public final class SpawnCompass extends HudModule {
         double px = sample ? 128 : mc.player.getX();
         double pz = sample ? -256 : mc.player.getZ();
         float yaw = sample ? 45 : mc.player.getYRot();
-        net.minecraft.core.BlockPos spawn = sample ? net.minecraft.core.BlockPos.ZERO : mc.level.getRespawnData().globalPos().pos();
+        BlockPos spawn = sample ? BlockPos.ZERO : mc.level.getRespawnData().globalPos().pos();
         double dx = spawn.getX() - px;
         double dz = spawn.getZ() - pz;
         double distance = Math.sqrt(dx * dx + dz * dz);
-        float target = (float) (Math.atan2(dx, dz) * 180 / Math.PI);
-        float relative = TrackFormat.angleTo(TrackFormat.wrapAngle(yaw + 180), target);
-        float rad = (float) (relative * Math.PI / 180);
+        double rad = Math.toRadians(TrackFormat.turnTo(yaw, dx, dz));
         float cx = 27;
-        float cy = 27;
-        float tipX = cx + (float) Math.sin(rad) * 18;
-        float tipY = cy - (float) Math.cos(rad) * 18;
-        Render2D.line(cx, cy, tipX, tipY, 2, Theme.CYAN);
-        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad - 0.6) * 7, tipY + (float) Math.cos(rad - 0.6) * 7, 2, Theme.CYAN);
-        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad + 0.6) * 7, tipY + (float) Math.cos(rad + 0.6) * 7, 2, Theme.CYAN);
-        String text = TrackFormat.distance(distance);
-        smallText(text, cx, 47, textColor.argb());
+        float cy = 22;
+        float tipX = cx + (float) Math.sin(rad) * 16;
+        float tipY = cy - (float) Math.cos(rad) * 16;
+        Render2D.line(2 * cx - tipX, 2 * cy - tipY, tipX, tipY, 2, Theme.secondary());
+        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad - 0.6) * 7, tipY + (float) Math.cos(rad - 0.6) * 7, 2, Theme.secondary());
+        Render2D.line(tipX, tipY, tipX - (float) Math.sin(rad + 0.6) * 7, tipY + (float) Math.cos(rad + 0.6) * 7, 2, Theme.secondary());
+        smallText(TrackFormat.distance(distance), cx, 44, textColor.argb());
     }
 }

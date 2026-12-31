@@ -78,3 +78,4 @@ net\.minecraft\.client\.renderer\.entity\.ItemRenderer\b => net.minecraft.client
 ^import dev\.pulse\.client\.mixin\.gameplay\.PauseScreenAccessor;$ =>
 \(\(PauseScreenAccessor\) (screen|mc\.gui\.screen\(\))\)\.pulse\$disconnect\(\) => dev.pulse.client.modules.screen.LeaveButton.of($1)
 \bpulse\$distance\(Entity entity, Frustum frustum, double x, double y, double z, => pulse\$distance(Entity entity, Frustum frustum, double x, double y, double z, float partialTicks,
+\bgetChat\(\)\.addMessage\( => getChat().addClientSystemMessage(

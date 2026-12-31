@@ -12,7 +12,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class PlayTime extends TextHudModule {
+    /** A longer gap between two ticks means that the computer slept. */
+    private static final long LONGEST_GAP = 5_000;
+    private static final int SAVE_TICKS = 1200;
+
     private final PlayTimeLogic logic = new PlayTimeLogic();
+    private boolean loaded;
+    private boolean changed;
     private long lastNow = -1;
     private int ticks;
 
@@ -21,55 +27,47 @@ public final class PlayTime extends TextHudModule {
     }
 
     @Override protected void onEnable() {
-        lastNow = System.currentTimeMillis();
-        ticks = 0;
-        logic.read(JsonFiles.read(file()));
+        lastNow = -1;
+        if (!loaded) logic.read(JsonFiles.read(file()));
+        loaded = true;
     }
 
-    @Override protected void onDisable() {
-        record(System.currentTimeMillis());
-        save();
-    }
+    @Override protected void onDisable() { save(); }
 
     private static Path file() { return PulseClient.config().root().resolve("play-time.json"); }
 
     @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        long now = System.currentTimeMillis();
         if (mc.player == null || mc.level == null || mc.isPaused()) {
-            lastNow = System.currentTimeMillis();
+            lastNow = -1;
+            save();
             return;
         }
-        long now = System.currentTimeMillis();
-        if (lastNow >= 0) {
-            long elapsed = Math.max(0, now - lastNow);
-            if (mc.isLocalServer()) logic.addWorld(elapsed, now);
-            else logic.addServer(elapsed, now);
-        }
+        long elapsed = lastNow < 0 ? 0 : now - lastNow;
         lastNow = now;
-        if (++ticks >= 1200) {
-            ticks = 0;
-            save();
-        }
+        if (elapsed <= 0 || elapsed > LONGEST_GAP) return;
+        if (mc.isLocalServer()) logic.addWorld(elapsed, now);
+        else logic.addServer(elapsed, now);
+        changed = true;
+        if (++ticks >= SAVE_TICKS) save();
     }
 
-    private void record(long now) {
-        if (lastNow >= 0) {
-            long elapsed = Math.max(0, now - lastNow);
-            if (mc.isLocalServer()) logic.addWorld(elapsed, now);
-            else logic.addServer(elapsed, now);
-        }
-        lastNow = now;
+    /** Also called when the game closes. */
+    public void save() {
+        ticks = 0;
+        if (!changed) return;
+        changed = false;
+        JsonFiles.writeLater(file(), logic.toJson());
     }
-
-    private void save() { JsonFiles.writeLater(file(), logic.toJson()); }
 
     @Override protected List<Line> lines(boolean preview) {
         if (preview) {
             List<Line> lines = new ArrayList<>();
-            lines.add(new Line("WORLD TODAY", "1:12"));
+            lines.add(new Line("WORLD TODAY", "1:12:05"));
             lines.add(new Line("SERVER TODAY", "42:10"));
-            lines.add(new Line("WORLD TOTAL", "18:24"));
-            lines.add(new Line("SERVER TOTAL", "5:03"));
+            lines.add(new Line("WORLD TOTAL", "18:24:51"));
+            lines.add(new Line("SERVER TOTAL", "5:03:27"));
             return lines;
         }
         long now = System.currentTimeMillis();

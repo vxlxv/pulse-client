@@ -26,5 +26,10 @@ public final class VisualModules {
         modules.register(new PotionHighlight());
         modules.register(new MotionBlur());
         modules.register(new EnchantmentGlint());
+        modules.register(new RarityColors());
+        modules.register(new Vignette());
+        modules.register(new NightLight());
+        modules.register(new CinemaBars());
+        modules.register(new PhotoGrid());
     }
 }

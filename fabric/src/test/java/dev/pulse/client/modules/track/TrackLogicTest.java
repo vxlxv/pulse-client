@@ -2,19 +2,12 @@ package dev.pulse.client.modules.track;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.TimeZone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TrackLogicTest {
-    @Test void midnightUsesLocalDay() {
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-        assertFalse(MidnightLogic.crossed(0, 3600000));
-        assertTrue(MidnightLogic.crossed(0, 86400000));
-    }
-
     @Test void distanceRejectsTeleportAndSumsCategories() {
         assertTrue(DistanceLogic.isTeleport(11, 0, 0));
         assertFalse(DistanceLogic.isTeleport(10, 0, 0));
@@ -28,7 +21,10 @@ class TrackLogicTest {
 
     @Test void deathCountsOnlyAliveToDeadTransition() {
         DeathCounterLogic deaths = new DeathCounterLogic();
-        deaths.start(1000);
+        deaths.update(false, 500);
+        assertEquals(0, deaths.deaths());
+        deaths.update(true, 1000);
+        assertEquals(600, deaths.survived(1600));
         deaths.update(false, 2000);
         deaths.update(false, 3000);
         assertEquals(1, deaths.deaths());
@@ -81,5 +77,43 @@ class TrackLogicTest {
         assertEquals(5, shown.length);
         assertEquals(12, shown[4], 0.001);
         assertEquals(12, graph.highest(11000, 10), 0.001);
+    }
+
+    @Test void compassPointsWhereThePlaceIs() {
+        // Looking south (+z): ahead, behind, east on the left, west on the right.
+        assertEquals(0, TrackFormat.turnTo(0, 0, 10), 0.01);
+        assertEquals(180, Math.abs(TrackFormat.turnTo(0, 0, -10)), 0.01);
+        assertEquals(-90, TrackFormat.turnTo(0, 10, 0), 0.01);
+        assertEquals(90, TrackFormat.turnTo(0, -10, 0), 0.01);
+        assertEquals(0, TrackFormat.turnTo(90, -10, 0), 0.01);
+        assertEquals(0, TrackFormat.turnTo(-450, 10, 0), 0.01);
+    }
+
+    @Test void oldGraphValuesDisappear() {
+        GraphWindow graph = new GraphWindow();
+        assertEquals(0, graph.current(900_000), 0.001);
+        graph.add(1_000_000, 1);
+        graph.add(1_000_400, 1);
+        assertEquals(2, graph.current(1_000_900), 0.001);
+        assertEquals(2, graph.current(1_001_100), 0.001);
+        assertEquals(0, graph.current(1_030_100), 0.001);
+        assertEquals(0, graph.highest(1_030_100, 30), 0.001);
+    }
+
+    @Test void playTimeKeepsThirtyDaysAndSurvivesDamage() {
+        PlayTimeLogic time = new PlayTimeLogic();
+        long day = 24 * 3_600_000L;
+        for (int i = 0; i < 40; i++) time.addWorld(1000, 1_700_000_000_000L + i * day);
+        time.addServer(500, 1_700_000_000_000L + 39 * day);
+        PlayTimeLogic copy = new PlayTimeLogic();
+        copy.read(time.toJson());
+        assertEquals(40_000, copy.worldTotal());
+        assertEquals(500, copy.serverTotal());
+        assertEquals(1000, copy.worldToday(1_700_000_000_000L + 39 * day));
+        assertEquals(30, copy.toJson().get("days").getAsJsonObject().entrySet().size());
+        com.google.gson.JsonObject damaged = new com.google.gson.JsonObject();
+        damaged.addProperty("totalWorld", "many");
+        copy.read(damaged);
+        assertEquals(0, copy.worldTotal());
     }
 }

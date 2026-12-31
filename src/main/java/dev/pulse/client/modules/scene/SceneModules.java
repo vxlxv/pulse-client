@@ -24,5 +24,11 @@ public final class SceneModules {
         modules.register(new BeaconBeams());
         modules.register(new EntityShadows());
         modules.register(new HitParticles());
+        modules.register(new StepParticles());
+        modules.register(new ParticleAura());
+        modules.register(new ItemLabels());
+        modules.register(new Breadcrumbs());
+        modules.register(new Ruler());
+        modules.register(new LightOverlay());
     }
 }
