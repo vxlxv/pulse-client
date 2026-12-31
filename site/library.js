@@ -4,10 +4,13 @@ import {
   buildVersionUrl,
   isSafeModrinthUrl,
   parseAddress,
-  pickPrimaryFile
+  pickPrimaryFile,
+  requiredProjects,
+  versionLabel
 } from "./logic.js";
 
 let versions = [];
+let categories = null;
 let state = null;
 let offset = 0;
 let requestId = 0;
@@ -41,7 +44,7 @@ function populateVersions() {
   for (const version of versions) {
     const option = document.createElement("option");
     option.value = version.id;
-    option.textContent = `${version.id} · ${version.loader}`;
+    option.textContent = versionLabel(version);
     versionElement.append(option);
   }
 }
@@ -50,14 +53,7 @@ function currentVersion() {
   return versions.find((version) => version.id === state.version) || versions[0];
 }
 
-function setLoading(message) {
-  stateElement.hidden = false;
-  stateElement.className = "state";
-  stateElement.textContent = message;
-  loadMoreElement.hidden = true;
-}
-
-function setEmpty(message) {
+function setMessage(message) {
   stateElement.hidden = false;
   stateElement.className = "state";
   stateElement.textContent = message;
@@ -107,38 +103,37 @@ function setTab(type, resetCategory) {
   resetAndSearch();
 }
 
+function showCategories(names) {
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = "All categories";
+  categoryElement.replaceChildren(all);
+  for (const name of names) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " ");
+    categoryElement.append(option);
+  }
+  categoryElement.value = names.includes(state.category) ? state.category : "";
+}
+
+/** The list for all types is loaded once; the library works without it. */
 async function loadCategories() {
+  showCategories([]);
   try {
-    const categories = await readJson(`${API}/tag/category`);
-    const filtered = categories.filter((category) => category.project_type === state.type);
-    const names = [...new Set(filtered.map((category) => category.name))].sort((a, b) => a.localeCompare(b));
-    categoryElement.replaceChildren();
-    const all = document.createElement("option");
-    all.value = "";
-    all.textContent = "All categories";
-    categoryElement.append(all);
-    for (const name of names) {
-      const option = document.createElement("option");
-      option.value = name;
-      option.textContent = name;
-      categoryElement.append(option);
-    }
-    if (state.category && names.includes(state.category)) {
-      categoryElement.value = state.category;
-    }
+    categories ??= await readJson(`${API}/tag/category`);
+    const names = categories
+      .filter((category) => category.project_type === state.type && category.header === "categories")
+      .map((category) => category.name);
+    showCategories([...new Set(names)].sort((a, b) => a.localeCompare(b)));
   } catch (error) {
-    categoryElement.replaceChildren();
-    const all = document.createElement("option");
-    all.value = "";
-    all.textContent = "All categories";
-    categoryElement.append(all);
+    showCategories([]);
   }
 }
 
 function projectPageUrl(project) {
   const slug = typeof project.slug === "string" ? project.slug : project.project_id;
-  const type = state.type === "resourcepack" ? "resourcepack" : state.type;
-  return `https://modrinth.com/${type}/${encodeURIComponent(slug)}`;
+  return `https://modrinth.com/${state.type}/${encodeURIComponent(slug)}`;
 }
 
 function formatDownloads(downloads) {
@@ -148,94 +143,65 @@ function formatDownloads(downloads) {
   return `${downloads.toLocaleString()} downloads`;
 }
 
-function makeDownloadButton(label, fileUrl, filename) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = label;
-  button.addEventListener("click", () => {
-    if (!isSafeModrinthUrl(fileUrl)) {
-      setError("Modrinth returned an unexpected download URL.");
-      return;
-    }
-    const link = document.createElement("a");
-    link.href = fileUrl;
-    link.download = filename || "";
-    link.rel = "noopener noreferrer";
-    link.hidden = true;
-    document.body.append(link);
-    link.click();
-    link.remove();
-  });
-  return button;
+function startDownload(file) {
+  const link = document.createElement("a");
+  link.href = file.url;
+  link.download = file.filename || "";
+  link.rel = "noopener noreferrer";
+  document.body.append(link);
+  link.click();
+  link.remove();
 }
 
-async function loadProjectFile(projectId) {
-  const version = currentVersion();
-  const loader = state.type === "mod" ? version.loader : null;
-  const url = buildVersionUrl(projectId, version.id, loader);
-  const projectVersions = await readJson(url);
-  return pickPrimaryFile(projectVersions);
-}
-
-async function downloadProject(project, button) {
+/** Asks for the project's files only now, because Modrinth limits the number of requests. */
+async function downloadProject(projectId, button, dependencies) {
   button.disabled = true;
   button.textContent = "Checking";
+  let label = "Download";
   try {
-    const file = await loadProjectFile(project.project_id);
+    const version = currentVersion();
+    const projectVersions = await readJson(buildVersionUrl(projectId, version.id, state.type === "mod" ? version.loader : null));
+    const file = pickPrimaryFile(projectVersions);
     if (!file) {
       throw new Error("NO_FILE");
     }
-    const link = makeDownloadButton("Download", file.url, file.filename);
-    link.click();
+    startDownload(file);
+    label = "Download again";
+    if (dependencies && state.type === "mod") {
+      await showDependencies(dependencies, requiredProjects(projectVersions));
+    }
   } catch (error) {
     if (error.message === "RATE_LIMIT") {
-      setError("Modrinth is rate limiting requests. Wait a moment and try again.");
+      label = "Too many requests, wait a minute";
     } else if (error.message === "NO_FILE") {
-      setError(`There is no compatible file for Minecraft ${state.version}.`);
+      label = `Nothing for ${state.version}`;
     } else {
-      setError("The project file could not be loaded.");
+      label = "Failed, try again";
     }
   } finally {
     button.disabled = false;
-    button.textContent = "Download";
+    button.textContent = label;
   }
 }
 
-async function showDependencies(container, projectId) {
-  try {
-    const version = currentVersion();
-    const loader = state.type === "mod" ? version.loader : null;
-    const url = buildVersionUrl(projectId, version.id, loader);
-    const projectVersions = await readJson(url);
-    const newest = projectVersions[0];
-    const required = newest && Array.isArray(newest.dependencies)
-      ? newest.dependencies.filter((dependency) => dependency.dependency_type === "required" && dependency.project_id)
-      : [];
-    if (required.length === 0) {
-      return;
-    }
-    const heading = document.createElement("span");
-    heading.textContent = "Required dependencies:";
-    container.append(heading);
-    for (const dependency of required) {
-      const item = document.createElement("span");
-      item.className = "dependency";
-      try {
-        const project = await readJson(`${API}/project/${encodeURIComponent(dependency.project_id)}`);
-        const name = typeof project.title === "string" ? project.title : dependency.project_id;
-        item.append(document.createTextNode(name));
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "Download";
-        button.addEventListener("click", () => downloadProject({ project_id: dependency.project_id }, button));
-        item.append(button);
-      } catch (error) {
-        item.textContent = dependency.project_id;
-      }
-      container.append(item);
-    }
-  } catch (error) {
+async function showDependencies(container, ids) {
+  container.replaceChildren();
+  if (ids.length === 0) {
     return;
+  }
+  const projects = await readJson(`${API}/projects?${new URLSearchParams({ ids: JSON.stringify(ids) })}`);
+  const heading = document.createElement("span");
+  heading.textContent = "Also needed:";
+  container.append(heading);
+  for (const project of projects) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Download";
+    button.addEventListener("click", () => downloadProject(project.id, button, null));
+    const item = document.createElement("span");
+    item.className = "dependency";
+    item.append(document.createTextNode(project.title), button);
+    container.append(item);
   }
 }
 
@@ -283,20 +249,20 @@ function makeCard(project) {
   const download = document.createElement("button");
   download.type = "button";
   download.textContent = "Download";
-  download.addEventListener("click", () => downloadProject(project, download));
+  const dependencies = document.createElement("div");
+  dependencies.className = "dependencies";
+  dependencies.setAttribute("role", "status");
+  download.addEventListener("click", () => downloadProject(project.project_id, download, dependencies));
   actions.append(download);
   card.append(actions);
 
-  const dependencies = document.createElement("div");
-  dependencies.className = "dependencies";
   card.append(dependencies);
-  showDependencies(dependencies, project.project_id);
   return card;
 }
 
 async function search() {
   const currentRequest = ++requestId;
-  setLoading("Loading projects");
+  setMessage("Loading projects");
   try {
     const result = await readJson(buildSearchUrl(state, offset));
     if (currentRequest !== requestId) {
@@ -307,14 +273,14 @@ async function search() {
     }
     const hits = Array.isArray(result.hits) ? result.hits : [];
     if (offset === 0 && hits.length === 0) {
-      setEmpty("No projects match these filters.");
+      setMessage("No projects match these filters.");
       return;
     }
     clearState();
     for (const hit of hits) {
       cardsElement.append(makeCard(hit));
     }
-    loadMoreElement.hidden = !(hits.length === 20);
+    loadMoreElement.hidden = offset + hits.length >= result.total_hits;
   } catch (error) {
     if (currentRequest !== requestId) {
       return;
@@ -380,9 +346,6 @@ async function init() {
     search();
   });
   setTab(state.type, false);
-  loadCategories();
-  categoryElement.value = state.category;
-  updateAddress();
 }
 
 init();

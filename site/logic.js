@@ -72,3 +72,15 @@ export function pickPrimaryFile(versions) {
   }
   return null;
 }
+
+/** Projects that the newest version of a mod cannot run without. */
+export function requiredProjects(versions) {
+  const dependencies = Array.isArray(versions) && Array.isArray(versions[0]?.dependencies) ? versions[0].dependencies : [];
+  const ids = dependencies.filter((item) => item.dependency_type === "required" && item.project_id).map((item) => item.project_id);
+  return [...new Set(ids)];
+}
+
+export function versionLabel(version) {
+  const loader = version.loader.charAt(0).toUpperCase() + version.loader.slice(1);
+  return `${version.id}${version.newest ? " (newest)" : ""} · ${loader}`;
+}

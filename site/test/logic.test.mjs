@@ -6,7 +6,9 @@ import {
   buildVersionUrl,
   isSafeModrinthUrl,
   parseAddress,
-  pickPrimaryFile
+  pickPrimaryFile,
+  requiredProjects,
+  versionLabel
 } from "../logic.js";
 
 const versions = [
@@ -80,4 +82,15 @@ test("pickPrimaryFile chooses the primary and rejects unsafe URLs", () => {
   };
   assert.equal(pickPrimaryFile([{ files: [{ primary: false, url: "https://cdn.modrinth.com/a.jar" }, primary] }]), primary);
   assert.equal(pickPrimaryFile([{ files: [{ url: "https://example.com/a.jar" }] }]), null);
+});
+
+test("required projects are listed once", () => {
+  const dependency = (id, type) => ({ project_id: id, dependency_type: type });
+  assert.deepEqual(requiredProjects([{ dependencies: [dependency("a", "required"), dependency("b", "optional"), dependency("a", "required"), dependency(null, "required")] }]), ["a"]);
+  assert.deepEqual(requiredProjects([]), []);
+});
+
+test("the newest version is marked", () => {
+  assert.equal(versionLabel(versions[0]), "26.4.1 (newest) · Fabric");
+  assert.equal(versionLabel(versions[2]), "1.8.9 · Forge");
 });

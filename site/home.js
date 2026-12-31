@@ -1,3 +1,5 @@
+import { versionLabel } from "./logic.js";
+
 async function loadVersions() {
   const response = await fetch("versions.json");
   if (!response.ok) {
@@ -12,7 +14,7 @@ function showVersions(versions) {
   for (const version of versions) {
     const chip = document.createElement("span");
     chip.className = "version-chip";
-    chip.textContent = `${version.id} · ${version.loader}`;
+    chip.textContent = versionLabel(version);
     container.append(chip);
   }
 }
@@ -21,6 +23,10 @@ async function init() {
   try {
     const versions = await loadVersions();
     showVersions(versions);
+    const newest = versions.find((version) => version.newest);
+    if (newest) {
+      document.getElementById("hero-versions").textContent = `Minecraft ${newest.id} (newest), ${versions.filter((version) => version !== newest).map((version) => version.id).join(" and ")}`;
+    }
   } catch (error) {
     const container = document.getElementById("versions");
     const message = document.createElement("span");
