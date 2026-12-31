@@ -91,6 +91,6 @@ test("required projects are listed once", () => {
 });
 
 test("the newest version is marked", () => {
-  assert.equal(versionLabel(versions[0]), "26.4.1 (newest) · Fabric");
-  assert.equal(versionLabel(versions[2]), "1.8.9 · Forge");
+  assert.equal(versionLabel(versions[0]), "26.4.1 (newest) Â· Fabric");
+  assert.equal(versionLabel(versions[2]), "1.8.9 Â· Forge");
 });

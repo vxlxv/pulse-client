@@ -82,5 +82,5 @@ export function requiredProjects(versions) {
 
 export function versionLabel(version) {
   const loader = version.loader.charAt(0).toUpperCase() + version.loader.slice(1);
-  return `${version.id}${version.newest ? " (newest)" : ""} · ${loader}`;
+  return `${version.id}${version.newest ? " (newest)" : ""} Â· ${loader}`;
 }
