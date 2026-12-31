@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://cdn.modrinth.com; connect-src 'self' https://api.modrinth.com">
+  <title>Pulse Client</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <a class="brand" href="index.html" aria-label="Pulse Client home">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <rect width="100" height="100" rx="28" fill="#8b5cff"/>
+          <polyline points="16,50 32.3,50 40.5,28.2 52.7,76 62.2,41.7 67.7,50 84,50" fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Pulse</span>
+      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="library.html">Library</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell">
+      <div class="hero">
+        <div>
+          <h1>Pulse Client</h1>
+          <p>A modern, fair-play client for Minecraft 1.8.9 and 1.21.11.</p>
+          <a class="button primary" href="https://github.com/vxlxv/pulse-client/releases/latest/download/PulseClientSetup.exe" rel="noopener noreferrer">Download for Windows</a>
+        </div>
+        <div class="hero-art">
+          <img src="img/main-menu.png" width="854" height="480" alt="Pulse Client main menu">
+        </div>
+      </div>
+    </div>
+
+    <section>
+      <div class="shell">
+        <div class="section-head">
+          <h2>Made for both versions</h2>
+          <p>Customisable HUD, visual tweaks and quality-of-life tools, on Forge or Fabric.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <h3>Customisable HUD</h3>
+            <p>Move, resize and restyle elements with the HUD editor and saved UI profiles.</p>
+          </article>
+          <article class="feature">
+            <h3>Fair-play tools</h3>
+            <p>Performance displays, inventory tools and visual information, without aim assistance or packet exploits.</p>
+          </article>
+          <article class="feature">
+            <h3>Free cosmetics</h3>
+            <p>Choose a cape or bandana design. Cosmetics are seen only by yourself.</p>
+          </article>
+          <article class="feature">
+            <h3>Mods and launch</h3>
+            <p>The launcher downloads Java, Minecraft, Forge or Fabric, and your chosen client version.</p>
+          </article>
+          <article class="feature">
+            <h3>Visual tweaks</h3>
+            <p>Adjust crosshair, particles, weather visuals, dynamic lights and other parts of the game view.</p>
+          </article>
+          <article class="feature">
+            <h3>Own server</h3>
+            <p>Download and run a Mojang server for your Minecraft version, invite friends or make it public.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="shell">
+        <h2>Screenshots</h2>
+        <div class="screenshot-grid">
+          <figure>
+            <img src="img/launcher.png" width="1040" height="660" loading="lazy" alt="Pulse launcher">
+            <figcaption>Pulse launcher</figcaption>
+          </figure>
+          <figure>
+            <img src="img/hud-editor.png" width="854" height="480" loading="lazy" alt="HUD editor">
+            <figcaption>HUD editor</figcaption>
+          </figure>
+          <figure>
+            <img src="img/mods.png" width="854" height="480" loading="lazy" alt="Mod selection">
+            <figcaption>Mod selection</figcaption>
+          </figure>
+          <figure>
+            <img src="img/cosmetics.png" width="854" height="480" loading="lazy" alt="Cosmetics">
+            <figcaption>Cosmetics</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="shell">
+        <h2>Versions</h2>
+        <div class="versions" id="versions" aria-label="Supported Minecraft versions"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="shell">
+        <h2>Install in three steps</h2>
+        <ol class="steps">
+          <li>
+            <h3>Download and run</h3>
+            <p>Download the setup for Windows and run it. The file is not signed, so Windows may warn about an unknown publisher.</p>
+          </li>
+          <li>
+            <h3>Choose a version</h3>
+            <p>Choose 1.8.9 or 1.21.11 and press Play. The launcher downloads Java and the required Minecraft files.</p>
+          </li>
+          <li>
+            <h3>Open from Minecraft</h3>
+            <p>The Minecraft Launcher opens. Sign in with an account that owns Minecraft: Java Edition, choose the Pulse Client installation and press Play.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="questions">
+      <div class="shell">
+        <h2>Questions</h2>
+        <details>
+          <summary>Is the setup signed?</summary>
+          <p>No. Windows may show an unknown-publisher warning. Choose More info, then Run anyway.</p>
+        </details>
+        <details>
+          <summary>What account do I need?</summary>
+          <p>You need an account that owns Minecraft: Java Edition and the official Minecraft Launcher to sign in.</p>
+        </details>
+        <details>
+          <summary>Can other players see my cosmetics?</summary>
+          <p>No. Pulse cosmetics are seen only by yourself because other players' games do not know about them.</p>
+        </details>
+        <details>
+          <summary>Does Pulse run alongside other mods?</summary>
+          <p>Yes. It uses Forge for 1.8.9 and Fabric for 1.21.11 and runs alongside compatible mods.</p>
+        </details>
+        <details>
+          <summary>Is Pulse affiliated with Mojang or Microsoft?</summary>
+          <p>No. Pulse Client is not affiliated with Mojang or Microsoft.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <span>Pulse Client</span>
+      <span>Not affiliated with Mojang or Microsoft</span>
+    </div>
+  </footer>
+  <script type="module" src="home.js"></script>
+</body>
+</html>
