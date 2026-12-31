@@ -12,15 +12,13 @@ public final class HeldItemDurability extends HudModule {
     private final ModeSetting display = add(new ModeSetting("display", "Display", "", "Remaining / total", "Remaining", "Percent"));
     private final BooleanSetting bar = add(new BooleanSetting("bar", "Bar", "Show a durability bar", true));
 
-    private static final ItemStack SAMPLE = Stacks.worn(Items.DIAMOND_SWORD, 0.2f);
-
     public HeldItemDurability() {
         super("held_durability", "Held Item Durability", "How much is left of the tool or weapon in your hand", Category.HUD, "hammer", 1, 2, 0, -64);
     }
 
     private static ItemStack stack(boolean preview) {
         ItemStack held = mc.player == null ? null : Stacks.held(mc.player);
-        return held != null && held.isDamageableItem() ? held : preview ? SAMPLE : null;
+        return held != null && held.isDamageableItem() ? held : preview ? Stacks.worn(Items.DIAMOND_SWORD, 0.2f) : null;
     }
 
     @Override public boolean hasContent() { return stack(false) != null; }

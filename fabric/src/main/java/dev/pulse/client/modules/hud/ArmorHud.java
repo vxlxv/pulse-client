@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public final class ArmorHud extends HudModule {
@@ -17,11 +18,12 @@ public final class ArmorHud extends HudModule {
     private final BooleanSetting held = add(new BooleanSetting("held", "Held item", "Add the item in your hand", true));
     private final BooleanSetting colored = add(new BooleanSetting("colored", "Colour by condition", "Green to red as the item wears out", true));
 
-    private static final ItemStack[] SAMPLE = {Stacks.worn(Items.DIAMOND_HELMET, 0.1f), Stacks.worn(Items.DIAMOND_CHESTPLATE, 0.35f),
-            Stacks.worn(Items.DIAMOND_LEGGINGS, 0.55f), Stacks.worn(Items.DIAMOND_BOOTS, 0.85f)};
-
     public ArmorHud() {
         super("armor_hud", "Armor Durability HUD", "Your armour with its remaining durability", Category.HUD, "shield", 1, 2, -120, -4);
+    }
+
+    private static List<ItemStack> sample() {
+        return Arrays.asList(Stacks.worn(Items.DIAMOND_HELMET, 0.1f), Stacks.worn(Items.DIAMOND_CHESTPLATE, 0.35f), Stacks.worn(Items.DIAMOND_LEGGINGS, 0.55f), Stacks.worn(Items.DIAMOND_BOOTS, 0.85f));
     }
 
     private List<ItemStack> items(boolean preview) {
@@ -30,7 +32,7 @@ public final class ArmorHud extends HudModule {
             for (int slot = 3; slot >= 0; slot--) if (Stacks.armor(mc.player, slot) != null) items.add(Stacks.armor(mc.player, slot));
             if (held.on() && Stacks.held(mc.player) != null) items.add(Stacks.held(mc.player));
         }
-        if (items.isEmpty() && preview) for (ItemStack stack : SAMPLE) items.add(stack);
+        if (items.isEmpty() && preview) items.addAll(sample());
         return items;
     }
 

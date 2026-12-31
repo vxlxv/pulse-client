@@ -13,7 +13,7 @@
   <button id="account" class="account" title="Sign out"><span class="avatar"><i class="i-user"></i></span><span id="account-name"></span><i class="i-log-out"></i></button>
   <nav>
     <button data-page="home" class="active"><i class="i-house"></i>Home</button>
-    <button data-page="mods"><i class="i-puzzle"></i>Mods</button>
+    <button data-page="library"><i class="i-package"></i>Library</button>
     <button data-page="settings"><i class="i-settings"></i>Settings</button>
   </nav>
   <div class="window">
@@ -38,7 +38,7 @@
     <button id="main" class="primary"><i class="i-play"></i><span id="main-label">Play</span></button>
     <button id="official"><i class="i-external-link"></i>Play through the Minecraft Launcher</button>
     <div class="row">
-      <button data-page="mods"><i class="i-puzzle"></i>Mods</button>
+      <button data-page="library"><i class="i-package"></i>Library</button>
       <button data-page="settings"><i class="i-settings"></i>Settings</button>
     </div>
   </div>
@@ -54,15 +54,37 @@
   <p id="hint" class="hint"></p>
 </main>
 
-<main id="mods" class="page wide" hidden>
+<main id="library" class="page wide" hidden>
   <div class="head">
-    <h2>Mods <small id="mods-version"></small></h2>
-    <button id="add"><i class="i-plus"></i>Add file</button>
+    <h2>Library <small id="library-version"></small></h2>
     <button id="optifine"><i class="i-external-link"></i>OptiFine</button>
+    <button id="add"><i class="i-plus"></i>Add file</button>
     <button id="folder"><i class="i-folder-open"></i>Open folder</button>
   </div>
-  <label class="search"><i class="i-search"></i><input id="query" type="search" maxlength="100"></label>
-  <div id="mod-list" class="list"></div>
+  <div class="tools">
+    <div id="kinds" class="choice" role="radiogroup" aria-label="What to show">
+      <button data-kind="mod" role="radio"><i class="i-puzzle"></i>Mods</button>
+      <button data-kind="resourcepack" role="radio"><i class="i-image"></i>Texture packs</button>
+      <button data-kind="shader" role="radio"><i class="i-sun"></i>Shaders</button>
+    </div>
+    <div id="views" class="choice" role="radiogroup" aria-label="Browse or installed">
+      <button data-view="browse" role="radio"><i class="i-search"></i>Browse</button>
+      <button data-view="installed" role="radio"><i class="i-check"></i>Installed</button>
+    </div>
+  </div>
+  <div id="filters" class="filters">
+    <label class="search"><i class="i-search"></i><input id="query" type="search" maxlength="100" aria-label="Search"></label>
+    <select id="category" aria-label="Category"></select>
+    <select id="sort" aria-label="Sort by">
+      <option value="relevance">Most popular</option>
+      <option value="downloads">Most downloads</option>
+      <option value="follows">Most followed</option>
+      <option value="updated">Recently updated</option>
+      <option value="newest">Newest</option>
+    </select>
+  </div>
+  <div id="items" class="list"></div>
+  <p class="source">Everything here comes from Modrinth. Pulse Client does not check it</p>
 </main>
 
 <main id="settings" class="page wide" hidden>

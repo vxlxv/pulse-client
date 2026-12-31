@@ -37,10 +37,6 @@ public final class OldAnimations extends Module {
         HitResult look = mc.hitResult;
         boolean atBlock = look != null && look.getType() == HitResult.Type.BLOCK;
         if (!atBlock || !mc.options.keyAttack.isDown()) return;
-        if (!player.swinging || player.swingTime >= 3 || player.swingTime < 0) {
-            player.swingTime = -1;
-            player.swinging = true;
-            player.swingingArm = player.getUsedItemHand();
-        }
+        ArmSwing.show(player);
     }
 }

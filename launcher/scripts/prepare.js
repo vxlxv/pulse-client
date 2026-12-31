@@ -11,13 +11,17 @@ const jars = {
   'pulse-client.jar': path.join(project, 'build', 'libs', `pulse-client-${version}.jar`),
   'pulse-client-1.21.11.jar': path.join(project, 'fabric', 'build', 'libs', `pulse-client-mc1.21.11-${version}.jar`)
 };
-for (const jar of Object.values(jars)) if (!fs.existsSync(jar)) throw new Error(`Build both clients first (gradlew build here and in fabric): ${jar} is missing`);
+const latest = /^minecraft=(.+)$/m.exec(fs.readFileSync(path.join(project, 'latest', 'gradle.properties'), 'utf8'))[1].trim();
+jars[`pulse-client-${latest}.jar`] = path.join(project, 'latest', 'build', 'libs', `pulse-client-mc${latest}-${version}.jar`);
+for (const jar of Object.values(jars)) if (!fs.existsSync(jar)) throw new Error(`Build all clients first (gradlew build here, in fabric and in latest): ${jar} is missing`);
 
 // Launcher and client are released together under one version, which the automatic update compares.
 const manifest = path.join(launcher, 'package.json');
 fs.writeFileSync(manifest, fs.readFileSync(manifest, 'utf8').replace(/"version": "[^"]+"/, `"version": "${version}"`));
 
 fs.mkdirSync(assets, { recursive: true });
+for (const name of fs.readdirSync(assets)) if (name.endsWith('.jar')) fs.rmSync(path.join(assets, name));
+for (const name of fs.readdirSync(path.join(launcher, 'src', 'versions'))) if (!jars[`pulse-client-${name.replace(/\.json$/, '')}.jar`]) throw new Error(`${name} has no client`);
 for (const [name, jar] of Object.entries(jars)) fs.copyFileSync(jar, path.join(assets, name));
 fs.writeFileSync(path.join(assets, 'client.json'), JSON.stringify({ version }));
 const fonts = path.join(project, 'src', 'main', 'resources', 'assets', 'pulse', 'fonts');

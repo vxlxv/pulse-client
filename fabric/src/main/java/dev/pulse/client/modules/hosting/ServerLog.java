@@ -14,7 +14,8 @@ final class ServerLog {
     enum Event { NONE, READY, PORT_IN_USE }
 
     private static final int LIMIT = 200;
-    private static final Pattern LINE = Pattern.compile("^\\[[^]]*] \\[[^]]*/([A-Z]+)]: (.*)$");
+    /** Newer servers mark what the game itself says in the chat. */
+    private static final Pattern LINE = Pattern.compile("^\\[[^]]*] \\[[^]]*/([A-Z]+)]: (?:System chat: )?(.*)$");
     private static final Pattern PLAYER = Pattern.compile("(\\w{1,16})(?: \\(formerly known as \\w{1,16}\\))? (joined|left) the game");
     /** Players' internet addresses do not belong on the screen. */
     private static final Pattern ADDRESS = Pattern.compile("\\[?/(?:\\d{1,3}(?:\\.\\d{1,3}){3}|\\[?[0-9a-fA-F:%]*:[0-9a-fA-F:%.]*]?):\\d+]?");

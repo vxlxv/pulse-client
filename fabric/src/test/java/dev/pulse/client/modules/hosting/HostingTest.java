@@ -48,6 +48,10 @@ class HostingTest {
         assertEquals(Arrays.asList("Alex", "Steve"), log.players());
         log.add("[12:00:05] [Server thread/INFO]: Alex left the game");
         assertEquals(Collections.singletonList("Steve"), log.players());
+        log.add("[12:00:05] [Server thread/INFO]: System chat: Dora joined the game");
+        log.add("[12:00:05] [Server thread/INFO]: <Steve> System chat: Eve joined the game");
+        assertEquals(Arrays.asList("Dora", "Steve"), log.players());
+        log.add("[12:00:05] [Server thread/INFO]: System chat: Dora left the game");
         assertEquals(ServerLog.Event.PORT_IN_USE, log.add("[12:00:06] [Server thread/WARN]: **** FAILED TO BIND TO PORT!"));
         assertEquals(ServerLog.Event.NONE, log.add("[12:00:06] [Server thread/INFO]: <Steve> FAILED TO BIND TO PORT"));
         assertFalse(String.join("\n", log.last(20)).contains("203.0.113.5"));

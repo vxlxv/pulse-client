@@ -6,9 +6,11 @@ import dev.pulse.client.service.Stacks;
 import dev.pulse.client.setting.BooleanSetting;
 import dev.pulse.client.setting.ModeSetting;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
@@ -21,12 +23,12 @@ public final class ItemCounter extends HudModule {
 
     private final class Counted {
         final BooleanSetting shown;
-        final ItemStack icon;
+        final Item icon;
         final Predicate<ItemStack> matches;
 
-        Counted(String id, String name, boolean on, ItemStack icon, Predicate<ItemStack> matches) {
+        Counted(String id, String name, boolean on, ItemLike icon, Predicate<ItemStack> matches) {
             this.shown = add(new BooleanSetting(id, name, "Count " + name.toLowerCase(java.util.Locale.ROOT) + " in your inventory", on));
-            this.icon = icon;
+            this.icon = icon.asItem();
             this.matches = matches;
         }
     }
@@ -46,11 +48,11 @@ public final class ItemCounter extends HudModule {
 
     public ItemCounter() {
         super("item_counter", "Item Counter", "Totals of the held item and of items you choose", Category.HUD, "package", 1, 2, 114, -4);
-        presets.add(new Counted("arrows", "Arrows", true, new ItemStack(Items.ARROW), s -> s.getItem() == Items.ARROW));
-        presets.add(new Counted("apples", "Golden apples", true, new ItemStack(Items.GOLDEN_APPLE), s -> s.getItem() == Items.GOLDEN_APPLE));
-        presets.add(new Counted("pearls", "Ender pearls", true, new ItemStack(Items.ENDER_PEARL), s -> s.getItem() == Items.ENDER_PEARL));
-        presets.add(new Counted("potions", "Potions", false, new ItemStack(Items.SPLASH_POTION), s -> s.getItem() instanceof PotionItem));
-        presets.add(new Counted("blocks", "Blocks", false, new ItemStack(Blocks.STONE), s -> s.getItem() instanceof BlockItem));
+        presets.add(new Counted("arrows", "Arrows", true, Items.ARROW, s -> s.getItem() == Items.ARROW));
+        presets.add(new Counted("apples", "Golden apples", true, Items.GOLDEN_APPLE, s -> s.getItem() == Items.GOLDEN_APPLE));
+        presets.add(new Counted("pearls", "Ender pearls", true, Items.ENDER_PEARL, s -> s.getItem() == Items.ENDER_PEARL));
+        presets.add(new Counted("potions", "Potions", false, Items.SPLASH_POTION, s -> s.getItem() instanceof PotionItem));
+        presets.add(new Counted("blocks", "Blocks", false, Blocks.STONE, s -> s.getItem() instanceof BlockItem));
     }
 
     private static int count(Predicate<ItemStack> matches) {
@@ -66,9 +68,9 @@ public final class ItemCounter extends HudModule {
             entries.add(new Entry(hand, count(s -> ItemStack.isSameItem(s, hand) && ItemStack.isSameItemSameComponents(s, hand))));
         }
         for (Counted preset : presets) {
-            if (!preset.shown.on() || hand != null && held.on() && hand.isStackable() && preset.icon.getItem() == hand.getItem()) continue;
+            if (!preset.shown.on() || hand != null && held.on() && hand.isStackable() && preset.icon == hand.getItem()) continue;
             int total = count(preset.matches);
-            if (total > 0 || !hideEmpty.on()) entries.add(new Entry(preset.icon, total));
+            if (total > 0 || !hideEmpty.on()) entries.add(new Entry(new ItemStack(preset.icon), total));
         }
         if (entries.isEmpty() && preview) {
             entries.add(new Entry(new ItemStack(Items.ARROW), 64));

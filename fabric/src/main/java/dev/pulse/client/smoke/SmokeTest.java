@@ -47,14 +47,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.BossEvent;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.pig.Pig;
@@ -69,12 +66,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.levelgen.WorldOptions;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -124,7 +116,7 @@ public final class SmokeTest {
             mc.options.pauseOnLostFocus = false;
         });
         if (part.equals("hud")) planMenus();
-        step(5, this::createWorld);
+        step(5, SmokeGame::createWorld);
         when(() -> mc.level != null && mc.player != null && mc.screen == null && mc.getOverlay() == null, () -> { });
         switch (part) {
             case "hud" -> planHud();
@@ -237,8 +229,8 @@ public final class SmokeTest {
             all(false);
             select(2);
             onServer(player -> {
-                player.level().setDayTime(18000);
-                player.level().setWeatherParameters(0, 6000, true, false);
+                SmokeGame.time(player, 18000);
+                SmokeGame.rain(player, true);
                 player.getInventory().setItem(2, new ItemStack(Items.TORCH));
                 look(player, 0, 15);
                 for (int i = 0; i < 3; i++) pig(player, -2 + i * 2, 5);
@@ -275,8 +267,8 @@ public final class SmokeTest {
             select(7);
             onServer(player -> {
                 clear(player);
-                player.level().setWeatherParameters(6000, 0, false, false);
-                player.getInventory().setItem(7, new ItemStack(Items.PURPLE_WOOL, 12));
+                SmokeGame.rain(player, false);
+                player.getInventory().setItem(7, new ItemStack(SmokeGame.PURPLE_WOOL, 12));
                 look(player, 0, 30);
                 player.level().setBlockAndUpdate(player.blockPosition().offset(0, 0, 2), Blocks.GOLD_BLOCK.defaultBlockState());
                 ItemEntity diamonds = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), new ItemStack(Items.DIAMOND, 3));
@@ -322,11 +314,11 @@ public final class SmokeTest {
                 player.getInventory().setItem(6, new ItemStack(Items.COOKED_BEEF, 5));
             });
         });
-        step(12, () -> mc.player.drop(false));
+        step(12, () -> SmokeGame.drop());
         step(12, () -> {
             check(!mc.player.getMainHandItem().isEmpty(), "drop_protection let the sword go");
-            mc.player.drop(false);
-            mc.player.drop(false);
+            SmokeGame.drop();
+            SmokeGame.drop();
         });
         step(5, () -> {
             check(mc.player.getMainHandItem().isEmpty(), "drop_protection blocks the second press");
@@ -417,7 +409,7 @@ public final class SmokeTest {
             mc.options.keyPlayerList.setDown(true);
             sidebar("\u00a7e\u00a7lBED WARS", "\u00a77" + mc.getUser().getName(), "\u00a7fMap: \u00a7aLighthouse", "\u00a7fKills: \u00a7a4", "\u00a7ewww.example.net");
             onServer(player -> {
-                ServerBossEvent boss = new ServerBossEvent(Component.literal("Ender Dragon"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+                ServerBossEvent boss = SmokeGame.dragonBar();
                 boss.setProgress(0.6f);
                 boss.addPlayer(player);
                 player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
@@ -455,7 +447,7 @@ public final class SmokeTest {
             select(0);
             onServer(player -> {
                 clear(player);
-                player.level().setDayTime(6000);
+                SmokeGame.time(player, 6000);
                 Inventory items = player.getInventory();
                 ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
                 sword.enchant(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 1);
@@ -476,7 +468,8 @@ public final class SmokeTest {
         // Several ticks can pass within one frame, and the target is only determined per frame.
         step(15, () -> only("reach_display", "combo_counter", "hit_sound", "hit_marker", "hit_color", "old_animations", "net_graph", "saturation_hud", "enchantment_glint", "potion_highlight"));
         step(12, this::hit);
-        step(12, () -> {
+        // Longer than the target is immune, even if the server lags behind a little.
+        step(20, () -> {
             check(((HudModule) PulseClient.modules().get("reach_display")).hasContent(), "reach_display did not see the attack");
             hit();
         });
@@ -567,7 +560,7 @@ public final class SmokeTest {
         check(mc.hitResult instanceof EntityHitResult, "no target for the fight");
         if (!(mc.hitResult instanceof EntityHitResult target)) return;
         mc.gameMode.attack(mc.player, target.getEntity());
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        SmokeGame.swing();
     }
 
     /** Plays short games against a sidebar and chat like those of the big servers. */
@@ -683,7 +676,7 @@ public final class SmokeTest {
         step(30, () -> onServer(player -> {
             player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
             player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-            player.level().setDayTime(6000);
+            SmokeGame.time(player, 6000);
         }));
         for (String place : new String[] {"On the forehead", "Over the mouth"}) {
             boolean forehead = place.startsWith("On");
@@ -825,14 +818,14 @@ public final class SmokeTest {
 
     private static void look(ServerPlayer player, float yaw, float pitch) { player.connection.teleport(player.getX(), player.getY(), player.getZ(), yaw, pitch); }
 
-    private void say(String text) { mc.gui.getChat().addMessage(Component.literal(text)); }
+    private void say(String text) { SmokeGame.say(text); }
 
     private void serverChat(String... lines) {
         onServer(player -> { for (String line : lines) player.sendSystemMessage(Component.literal(line)); });
     }
 
     private static Pig pig(ServerPlayer player, double x, double z) {
-        Pig pig = new Pig(EntityType.PIG, player.level());
+        Pig pig = new Pig(SmokeGame.PIG, player.level());
         pig.setPos(player.getX() + x, player.getY(), player.getZ() + z);
         pig.setNoAi(true);
         player.level().addFreshEntity(pig);
@@ -942,11 +935,6 @@ public final class SmokeTest {
         }));
     }
 
-    private void createWorld() {
-        LevelSettings settings = new LevelSettings("smoke", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel("smoke", settings, new WorldOptions(1, false, false), WorldPresets::createFlatWorldDimensions, mc.screen);
-    }
-
     private void onServer(Consumer<ServerPlayer> action) {
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
@@ -961,7 +949,7 @@ public final class SmokeTest {
     @SubscribeEvent public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || done || steps.isEmpty()) return;
         // Unlocked recipes would cover what the pictures should show.
-        mc.getToastManager().clear();
+        SmokeGame.clearToasts();
         Step step = steps.peek();
         waited++;
         if (waited > (part.equals("host") ? 4 : 1) * PATIENCE_TICKS) {

@@ -6,10 +6,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { Accounts } = require('./accounts');
 const { Auth } = require('./auth');
-const { VERSIONS, install, launchArguments, layout } = require('./game');
-const { Mods } = require('./mods');
+const { install, launchArguments, layout } = require('./game');
+const { KINDS, Library } = require('./library');
 const { addInstallation } = require('./official');
-const { downloadSetup, installedVersion, updateClient } = require('./updates');
+const { takeOver } = require('./takeover');
+const { downloadSetup, installedVersion, updateClient, updateVersions } = require('./updates');
+const { VERSIONS, addVersions } = require('./versions');
 
 const config = require('../config.json');
 const PAGES = {
@@ -17,6 +19,8 @@ const PAGES = {
   optifine: 'https://optifine.net/adloadx?f=OptiFine_1.8.9_HD_U_M5.jar',
   project: config.repository ? `https://github.com/${config.repository}` : ''
 };
+/** Chosen instead of a number, this always means the newest Minecraft, also after an update. */
+const NEWEST = 'newest';
 const STORE_PACKAGE = 'Microsoft.4297127D64EC6_8wekyb3d8bbwe';
 const STORE_LAUNCHER = `shell:AppsFolder\\${STORE_PACKAGE}!Minecraft`;
 
@@ -31,7 +35,7 @@ const auth = new Auth(config.microsoftClientId);
 
 let window;
 let accounts;
-let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false, version: VERSIONS[0].id };
+let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false, version: NEWEST };
 let login = null;
 let busy = false;
 let game = null;
@@ -39,8 +43,9 @@ let setup = null;
 let checking = Promise.resolve();
 
 /** Folders and mods of the version chosen in the interface. */
-const files = () => layout(root, settings.version);
-const mods = () => new Mods(files().mods, files().version);
+const chosen = () => (settings.version === NEWEST ? VERSIONS[0].id : settings.version);
+const files = () => layout(root, chosen());
+const library = () => new Library(files().game, files().version);
 
 const send = (name, data) => { if (window && !window.isDestroyed()) window.webContents.send(name, data); };
 const report = (text, fraction) => send('progress', { text, fraction });
@@ -48,9 +53,15 @@ const report = (text, fraction) => send('progress', { text, fraction });
 function loadSettings() {
   fs.mkdirSync(root, { recursive: true });
   try {
+    addVersions(JSON.parse(fs.readFileSync(path.join(root, 'versions.json'), 'utf8')), config.repository);
+  } catch {
+    // Only the versions that come with the launcher.
+  }
+  try {
     settings = cleanSettings(JSON.parse(fs.readFileSync(settingsFile, 'utf8')));
   } catch {
-    // First start, or a damaged file: use the defaults.
+    // First start, or a damaged file: use the defaults. Before 1.4.0, 1.8.9 was the default and not written down.
+    if (installedVersion(layout(root, '1.8.9').mods)) settings.version = '1.8.9';
   }
 }
 
@@ -59,7 +70,7 @@ function cleanSettings(values) {
   return {
     memory: Number.isFinite(memory) ? Math.round(Math.min(Math.max(memory, 1024), Math.max(1024, totalMemory - 1024))) : settings.memory,
     keepOpen: values.keepOpen === true,
-    version: VERSIONS.some(({ id }) => id === values.version) ? values.version : VERSIONS[0].id
+    version: VERSIONS.some(({ id }) => id === values.version) && values.version !== VERSIONS[0].id ? values.version : NEWEST
   };
 }
 
@@ -68,9 +79,9 @@ function state() {
     account: accounts.current,
     canLogin: config.microsoftClientId !== '',
     clientVersion: installedVersion(files().mods),
-    versions: VERSIONS.map(({ id, loaderName, profileName }) => ({ id, loaderName, profileName })),
+    versions: VERSIONS.map(({ id, loaderName, profileName }, index) => ({ id, loaderName, profileName, newest: index === 0 })),
     launcherVersion: app.getVersion(),
-    settings,
+    settings: { ...settings, version: chosen() },
     totalMemory,
     running: game !== null,
     hasProject: PAGES.project !== ''
@@ -78,11 +89,13 @@ function state() {
 }
 
 const update = ({ mods: modsFolder, version }) => {
-  const bundled = { file: path.join(assets, version.bundled), version: require('../assets/client.json').version };
-  return updateClient({ modsFolder, bundled, pattern: version.asset, repository: config.repository, report });
+  const bundled = version.bundled && { file: path.join(assets, version.bundled), version: require('../assets/client.json').version };
+  return updateClient({ modsFolder, bundled, published: version.client, pattern: version.asset, repository: config.repository, report });
 };
 
 async function prepare(id) {
+  const notice = await takeOver(root, id, report);
+  if (notice) send('notice', notice);
   await install(root, id, report);
   await update(layout(root, id));
 }
@@ -97,6 +110,14 @@ async function updateInstalled() {
 /** Looks for a new launcher and client. Without a connection everything stays as it is. */
 async function checkForUpdates() {
   if (!app.isPackaged) return;
+  const newest = VERSIONS[0].id;
+  try {
+    await updateVersions({ file: path.join(root, 'versions.json'), repository: config.repository });
+    send('game', { running: game !== null, problem: '' });
+    if (VERSIONS[0].id !== newest) send('notice', `Minecraft ${VERSIONS[0].id} is here, and Pulse Client is ready for it`);
+  } catch {
+    // Without a connection the versions known so far remain.
+  }
   try {
     setup = await downloadSetup({ folder: path.join(root, 'update'), version: app.getVersion(), repository: config.repository, report });
   } catch {
@@ -185,7 +206,7 @@ const handlers = {
   signOut() { accounts.signOut(); },
 
   play: () => afterCheck(async () => {
-    const { version } = settings;
+    const version = chosen();
     report('Checking your account', null);
     await accounts.session();
     await prepare(version);
@@ -194,7 +215,7 @@ const handlers = {
   }),
 
   playOfficial: () => afterCheck(async () => {
-    const { version } = settings;
+    const version = chosen();
     const classic = path.join(process.env['ProgramFiles(x86)'] || '', 'Minecraft Launcher', 'MinecraftLauncher.exe');
     const hasClassic = fs.existsSync(classic);
     if (!hasClassic && !fs.existsSync(path.join(process.env.LOCALAPPDATA || '', 'Packages', STORE_PACKAGE))) {
@@ -213,16 +234,18 @@ const handlers = {
     return settings;
   },
 
-  mods: () => mods().list(),
-  setMod: (name, enabled) => mods().setEnabled(String(name), enabled === true),
-  removeMod: (name) => shell.trashItem(mods().locate(String(name))),
-  async addMods() {
-    const { filePaths } = await dialog.showOpenDialog(window, { title: 'Add mods', filters: [{ name: `${files().version.loaderName} mods for ${settings.version}`, extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
-    for (const file of filePaths) mods().add(file);
+  installed: (kind) => library().list(String(kind)),
+  setMod: (name, enabled) => library().setEnabled(String(name), enabled === true),
+  remove: (kind, name) => shell.trashItem(library().locate(String(kind), String(name))),
+  async addFiles(kind) {
+    const { extension } = KINDS[kind === 'resourcepack' || kind === 'shader' ? kind : 'mod'];
+    const { filePaths } = await dialog.showOpenDialog(window, { title: 'Add files', filters: [{ name: `For Minecraft ${chosen()}`, extensions: [extension.slice(1)] }], properties: ['openFile', 'multiSelections'] });
+    for (const file of filePaths) library().add(kind, file);
     return filePaths.length;
   },
-  searchMods: (query) => mods().search(String(query).slice(0, 100)),
-  installMod: (project) => mods().install(String(project)),
+  categories: (kind) => library().categories(String(kind)),
+  search: (options) => library().search({ ...options, kind: String(options?.kind) }),
+  install: (kind, project) => library().install(String(kind), String(project)),
 
   open(target) {
     if (target === 'folder') {

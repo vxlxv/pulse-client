@@ -3,16 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { getJson, download, downloadAll } = require('./download');
 const { mergeLibraries, vanillaLibraries } = require('./libraries');
+const { versionOf } = require('./versions');
 const { extract } = require('./zip');
-
-/** The Minecraft versions Pulse Client exists for. */
-const VERSIONS = [require('./forge'), require('./fabric')];
-
-function versionOf(id) {
-  const version = VERSIONS.find((candidate) => candidate.id === id);
-  if (!version) throw new Error(`Unknown version ${id}`);
-  return version;
-}
 
 /** Folders below the launcher's data folder. Versions share libraries and assets, and have their own worlds and mods. */
 function layout(root, id) {
@@ -126,4 +118,4 @@ function launchArguments(root, id, session, memoryMb) {
   ];
 }
 
-module.exports = { VERSIONS, versionOf, layout, install, launchArguments };
+module.exports = { layout, install, launchArguments };

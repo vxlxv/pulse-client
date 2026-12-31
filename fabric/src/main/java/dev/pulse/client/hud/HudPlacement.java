@@ -3,6 +3,7 @@ package dev.pulse.client.hud;
 import dev.pulse.client.PulseClient;
 import dev.pulse.client.module.Module;
 import dev.pulse.client.render.ScaledResolution;
+import dev.pulse.client.service.SampleItems;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ final class HudPlacement {
     private HudPlacement() { }
 
     static void place(HudModule element) {
+        SampleItems.prepare();
         ScaledResolution screen = new ScaledResolution();
         float w = screen.getScaledWidth();
         float h = screen.getScaledHeight();

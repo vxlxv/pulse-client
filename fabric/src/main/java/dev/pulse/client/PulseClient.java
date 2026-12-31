@@ -28,6 +28,7 @@ import dev.pulse.client.service.Keybinds;
 import dev.pulse.client.service.Notifications;
 import dev.pulse.client.service.Session;
 import dev.pulse.client.service.Tasks;
+import dev.pulse.client.smoke.MixinAudit;
 import dev.pulse.client.smoke.SmokeTest;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.screen.MainMenuScreen;
@@ -66,6 +67,7 @@ public final class PulseClient implements ClientModInitializer {
     public static List<MenuPage> pages() { return PAGES; }
 
     @Override public void onInitializeClient() {
+        if ("audit".equals(System.getProperty("pulse.smoke"))) MixinAudit.run();
         ModContainer container = FabricLoader.getInstance().getModContainer("pulse").orElseThrow();
         version = container.getMetadata().getVersion().getFriendlyString();
         settings = new ClientSettings();

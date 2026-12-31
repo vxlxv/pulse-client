@@ -1,0 +1,119 @@
+# Builds and tests Pulse Client for a new Minecraft version and publishes it when everything passes.
+name: New Minecraft version
+
+on:
+  schedule:
+    - cron: '17 5,17 * * *'
+  # Changes to the client are tested in the same way, without publishing.
+  push:
+    branches: [dev]
+    paths: ['latest/**', 'fabric/**', '.github/workflows/new-minecraft.yml']
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build and test the current version again without publishing it
+        type: boolean
+        default: true
+
+concurrency: new-minecraft
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TRIAL: ${{ github.event_name == 'push' || inputs.force || false }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Look for a new version
+        id: look
+        run: node launcher/scripts/new-version.js $([ "$TRIAL" = true ] && echo --force) | tee -a "$GITHUB_OUTPUT"
+
+      - name: Read the Java version
+        if: steps.look.outputs.version
+        id: java
+        run: grep '^java=' latest/gradle.properties >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        if: steps.look.outputs.version
+        with:
+          distribution: temurin
+          java-version: ${{ steps.java.outputs.java }}
+      - name: Install a software renderer
+        if: steps.look.outputs.version
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy xvfb libgl1-mesa-dri mesa-vulkan-drivers libopenal1
+
+      - name: Build and run the unit tests
+        if: steps.look.outputs.version
+        working-directory: latest
+        run: |
+          mkdir -p build
+          set -o pipefail
+          chmod +x gradlew smoke.sh ../fabric/smoke.sh
+          ./gradlew build --console=plain 2>&1 | tee ../unit.log
+          # Fetches what the test in the game needs; that one runs without a connection to Gradle's servers.
+          ./gradlew smokeCommand --console=plain -q
+      - name: Test in the game
+        if: steps.look.outputs.version
+        working-directory: latest
+        env:
+          SMOKE_JOBS: 1
+          SMOKE_TIMEOUT: 900
+          LIBGL_ALWAYS_SOFTWARE: 1
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" ./smoke.sh audit hud world fight host 2>&1 | tee ../game.log
+      - name: Keep the pictures and logs
+        if: always() && steps.look.outputs.version
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-${{ steps.look.outputs.version }}
+          path: |
+            *.log
+            latest/build/smoke/*/client.log
+            latest/build/smoke/*/screenshots
+            latest/build/libs/*.jar
+
+      - name: Publish
+        if: steps.look.outputs.version && env.TRIAL != 'true'
+        env:
+          VERSION: ${{ steps.look.outputs.version }}
+        run: |
+          tag=$(gh release view --json tagName -q .tagName)
+          gh release download "$tag" -p versions.json -O previous.json || true
+          node launcher/scripts/release.js "$tag" versions.json previous.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add latest/gradle.properties launcher/src/versions site/versions.json
+          git commit -m "Support Minecraft $VERSION"
+          git push
+          # The list comes last, so that no launcher offers a version whose client is missing.
+          gh release upload "$tag" latest/build/libs/pulse-client-mc"$VERSION"-*.jar --clobber
+          gh release upload "$tag" versions.json --clobber
+          gh workflow run pages.yml
+
+      - name: Ask for help
+        if: failure() && steps.look.outputs.version && env.TRIAL != 'true'
+        env:
+          VERSION: ${{ steps.look.outputs.version }}
+        run: |
+          title="Minecraft $VERSION needs changes to the client"
+          [ -z "$(gh issue list --state all --search "\"$title\" in:title" --json number -q '.[].number')" ] || exit 0
+          {
+            echo "The automatic update to Minecraft $VERSION did not pass. Players keep the version before it."
+            echo "Pictures and complete logs: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo '```'
+            cat unit.log game.log 2>/dev/null | grep -E 'error:|FAIL|Exception|expected|MixinTargets' | head -80
+            echo '```'
+          } > issue.md
+          gh issue create --title "$title" --body-file issue.md

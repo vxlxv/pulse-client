@@ -5,6 +5,7 @@ import dev.pulse.client.render.Colors;
 import dev.pulse.client.render.Fonts;
 import dev.pulse.client.render.Render2D;
 import dev.pulse.client.render.Theme;
+import dev.pulse.client.service.SampleItems;
 import dev.pulse.client.ui.MenuPage;
 import dev.pulse.client.ui.PulseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,6 +24,7 @@ public final class PulseMenuScreen extends PulseScreen {
 
     public PulseMenuScreen(Screen parent, MenuPage start) {
         super(parent);
+        SampleItems.prepare();
         pages.add(new ModsPage());
         for (MenuPage page : PulseClient.pages()) if (page.isAvailable()) pages.add(page);
         pages.add(new SettingsPage());

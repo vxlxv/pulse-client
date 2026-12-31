@@ -3,6 +3,9 @@ const $ = (id) => document.getElementById(id);
 let state;
 let toastTimer;
 let searchNumber = 0;
+/** What the library shows, and the categories of each kind once they are known. */
+const shelf = { kind: 'mod', view: 'browse', categories: {} };
+const NAMES = { mod: 'mods', resourcepack: 'texture packs', shader: 'shaders' };
 
 function toast(text, isError = false) {
   $('toast').textContent = text;
@@ -38,8 +41,8 @@ function button(icon, label, onClick, title) {
 const chosen = () => state.versions.find((version) => version.id === state.settings.version);
 
 function showVersions() {
-  $('version').replaceChildren(...state.versions.map(({ id }) => {
-    const choice = element('button', '', id);
+  $('version').replaceChildren(...state.versions.map(({ id, newest }) => {
+    const choice = element('button', '', newest ? `${id} (newest)` : id);
     const active = id === state.settings.version;
     choice.setAttribute('role', 'radio');
     choice.setAttribute('aria-checked', active);
@@ -52,8 +55,7 @@ function showVersions() {
     });
     return choice;
   }));
-  $('query').placeholder = `Search ${chosen().id} ${chosen().loaderName} mods on Modrinth`;
-  $('mods-version').textContent = chosen().id;
+  $('library-version').textContent = `for ${chosen().id}`;
   $('optifine').hidden = chosen().loaderName !== 'Forge';
 }
 
@@ -82,7 +84,7 @@ function showMemory() { $('memory-value').textContent = `${(Number($('memory').v
 function show(page) {
   for (const main of document.querySelectorAll('main')) main.hidden = main.id !== page;
   for (const tab of document.querySelectorAll('nav button')) tab.classList.toggle('active', tab.dataset.page === page);
-  if (page === 'mods') showMods();
+  if (page === 'library') showLibrary();
 }
 
 async function run(action) {
@@ -104,63 +106,133 @@ async function official() {
   if (await run('playOfficial') !== undefined) toast(`Ready. Choose "${chosen().profileName}" in the Minecraft Launcher and press Play`);
 }
 
-function modRow(icon, name, detail, ...controls) {
-  const row = element('div', 'mod');
+function row(icon, name, detail, ...controls) {
+  const node = element('div', 'item');
   const about = element('div', 'about');
   about.append(element('b', '', name), element('small', '', detail));
-  row.append(icon, about, ...controls);
-  return row;
+  node.append(icon, about, ...controls);
+  return node;
 }
 
-function modIcon(url) {
+function picture(url) {
   const fallback = element('span', 'icon');
   fallback.append(element('i', 'i-box'));
   if (!url.startsWith('https://cdn.modrinth.com/')) return fallback;
   const image = element('img', 'icon');
   image.alt = '';
+  image.loading = 'lazy';
   image.src = url;
   image.addEventListener('error', () => image.replaceWith(fallback));
   return image;
 }
 
-async function showMods() {
-  const query = $('query').value.trim();
-  const number = ++searchNumber;
-  const installed = await call('mods');
-  const found = query ? await call('searchMods', query) : null;
-  // A newer search has been started in the meantime.
-  if (number !== searchNumber) return;
-  const list = $('mod-list');
-  list.replaceChildren();
-  if (query) {
-    for (const mod of found || []) {
-      const install = button('i-download', 'Install', async () => {
-        install.disabled = true;
-        const files = await call('installMod', mod.id);
-        install.disabled = Boolean(files);
-        if (files) toast(`Installed ${files.join(', ')}`);
-      });
-      list.append(modRow(modIcon(mod.icon), mod.name, `${mod.author}  ·  ${mod.downloads.toLocaleString('en')} downloads  ·  ${mod.summary}`, install));
+const readable = (text) => text.charAt(0).toUpperCase() + text.slice(1).replaceAll('-', ' ');
+
+/** Fills the category list once per kind. The library works without it. */
+async function showCategories() {
+  const { kind } = shelf;
+  const select = $('category');
+  if (select.dataset.kind === kind) return;
+  select.dataset.kind = kind;
+  select.replaceChildren(new Option('All categories', ''));
+  shelf.categories[kind] ??= await call('categories', kind);
+  if (!shelf.categories[kind]) delete select.dataset.kind;
+  else if (shelf.kind === kind) select.replaceChildren(new Option('All categories', ''), ...shelf.categories[kind].map((name) => new Option(readable(name), name)));
+}
+
+function showLibrary() {
+  for (const choice of $('kinds').children) choice.setAttribute('aria-checked', choice.dataset.kind === shelf.kind);
+  for (const choice of $('views').children) choice.setAttribute('aria-checked', choice.dataset.view === shelf.view);
+  $('query').placeholder = `Search ${NAMES[shelf.kind]} for ${chosen().id}`;
+  $('filters').hidden = shelf.view !== 'browse';
+  if (shelf.view === 'installed') return showInstalled();
+  showCategories();
+  return browse(0);
+}
+
+function installButton(item) {
+  if (item.installed) {
+    const done = button('i-check', 'Installed', () => {});
+    done.disabled = true;
+    return done;
+  }
+  const install = button('i-download', 'Install', async () => {
+    const { kind } = shelf;
+    install.disabled = true;
+    install.lastChild.textContent = 'Installing';
+    const files = await call('install', kind, item.id);
+    if (files) install.replaceWith(installButton({ ...item, installed: true }));
+    else {
+      install.disabled = false;
+      install.lastChild.textContent = 'Install';
+      return;
     }
-    if (found?.length === 0) list.append(element('p', 'empty', `No mod for Minecraft ${chosen().id} with ${chosen().loaderName} found`));
+    const more = files.length > 1 ? ` together with ${files.length - 1} it needs` : '';
+    toast(kind === 'mod' ? `${item.name} is installed${more}` : `${item.name} is installed${more}. Choose it in the game's options`);
+  });
+  install.className = 'primary';
+  return install;
+}
+
+/** Shows a page of results; `offset` 0 starts a new list. */
+async function browse(offset) {
+  const number = ++searchNumber;
+  const list = $('items');
+  const { kind } = shelf;
+  if (offset === 0) list.replaceChildren(element('p', 'empty', 'Loading'));
+  const found = await call('search', { kind, query: $('query').value.trim(), sort: $('sort').value, category: $('category').value, offset });
+  // Something else has been chosen in the meantime.
+  if (number !== searchNumber) return;
+  if (offset === 0) {
+    list.replaceChildren();
+    list.scrollTop = 0;
+  }
+  list.querySelector('.more')?.remove();
+  if (!found) {
+    list.append(button('i-refresh-cw', 'Try again', () => browse(offset)));
+    list.lastChild.className = 'more';
     return;
   }
-  for (const mod of installed || []) {
-    const toggle = element('input', 'switch');
-    toggle.type = 'checkbox';
-    toggle.checked = mod.enabled;
-    toggle.setAttribute('aria-label', `${mod.name} enabled`);
-    toggle.addEventListener('change', async () => {
-      await call('setMod', mod.file, toggle.checked);
-      showMods();
+  for (const item of found.items) list.append(row(picture(item.icon), item.name, `${item.author}  ·  ${item.downloads.toLocaleString('en')} downloads  ·  ${item.summary}`, installButton(item)));
+  if (found.total === 0) list.append(element('p', 'empty', `No ${NAMES[kind]} for Minecraft ${chosen().id} found`));
+  const next = offset + found.items.length;
+  if (found.items.length && next < found.total) {
+    const more = button('i-chevron-down', 'Show more', () => {
+      more.disabled = true;
+      browse(next);
     });
-    const remove = button('i-trash-2', '', async () => {
-      if (await call('removeMod', mod.file) !== undefined) toast(`${mod.name} is in the recycle bin`);
-      showMods();
-    }, 'Remove');
-    list.append(modRow(modIcon(''), mod.name, [mod.version, mod.file].filter(Boolean).join('  ·  '), remove, toggle));
+    more.className = 'more';
+    list.append(more);
   }
-  if (!installed?.length) list.append(element('p', 'empty', 'No other mods yet. Search above, or add a file.'));
+}
+
+async function showInstalled() {
+  const number = ++searchNumber;
+  const { kind } = shelf;
+  const installed = await call('installed', kind);
+  if (number !== searchNumber) return;
+  const list = $('items');
+  list.replaceChildren();
+  for (const item of installed || []) {
+    const remove = button('i-trash-2', '', async () => {
+      if (await call('remove', kind, item.file) !== undefined) toast(`${item.name} is in the recycle bin`);
+      showLibrary();
+    }, 'Remove');
+    const controls = [remove];
+    if (kind === 'mod') {
+      const toggle = element('input', 'switch');
+      toggle.type = 'checkbox';
+      toggle.checked = item.enabled;
+      toggle.setAttribute('aria-label', `${item.name} enabled`);
+      toggle.addEventListener('change', async () => {
+        await call('setMod', item.file, toggle.checked);
+        showLibrary();
+      });
+      controls.push(toggle);
+    }
+    list.append(row(picture(''), item.name, [item.version, item.file].filter(Boolean).join('  ·  '), ...controls));
+  }
+  if (!installed?.length) list.append(element('p', 'empty', `No ${NAMES[kind]} yet. Find some under Browse, or add a file`));
 }
 
 for (const tab of document.querySelectorAll('[data-page]')) tab.addEventListener('click', () => show(tab.dataset.page));
@@ -176,17 +248,33 @@ $('close').addEventListener('click', () => call('close'));
 $('versions').addEventListener('click', () => call('open', 'project'));
 $('optifine').addEventListener('click', () => {
   call('open', 'optifine');
-  toast('Download it in the browser, then use "Add file"');
+  toast('Download it in the browser, then use "Add file" under Mods');
 });
 for (const id of ['folder', 'folder2']) $(id).addEventListener('click', () => call('open', 'folder'));
 $('log').addEventListener('click', () => call('open', 'log'));
 $('add').addEventListener('click', async () => {
-  if (await call('addMods')) showMods();
+  if (!await call('addFiles', shelf.kind)) return;
+  shelf.view = 'installed';
+  showLibrary();
 });
+for (const choice of $('kinds').children) {
+  choice.addEventListener('click', () => {
+    shelf.kind = choice.dataset.kind;
+    $('category').value = '';
+    showLibrary();
+  });
+}
+for (const choice of $('views').children) {
+  choice.addEventListener('click', () => {
+    shelf.view = choice.dataset.view;
+    showLibrary();
+  });
+}
+for (const id of ['category', 'sort']) $(id).addEventListener('change', () => browse(0));
 let typing;
 $('query').addEventListener('input', () => {
   clearTimeout(typing);
-  typing = setTimeout(showMods, 350);
+  typing = setTimeout(() => browse(0), 350);
 });
 $('memory').addEventListener('input', showMemory);
 $('memory').addEventListener('change', () => call('setSettings', { memory: Number($('memory').value) }));
@@ -203,6 +291,7 @@ window.pulse.on('login', ({ code }) => {
   $('actions').hidden = Boolean(code);
   $('code-text').textContent = code || '';
 });
+window.pulse.on('notice', (text) => toast(text));
 window.pulse.on('game', ({ problem }) => {
   if (problem) toast(problem, true);
   refresh();

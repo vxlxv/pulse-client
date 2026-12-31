@@ -9,11 +9,16 @@ const { after, before, beforeEach, test } = require('node:test');
 const { Accounts } = require('../src/accounts');
 const { Auth } = require('../src/auth');
 const { downloadAll } = require('../src/download');
-const { VERSIONS, launchArguments, layout, versionOf } = require('../src/game');
+const { launchArguments, layout } = require('../src/game');
 const { mavenPath, mergeLibraries, allowedOnWindows } = require('../src/libraries');
-const { Mods, isModName } = require('../src/mods');
-const { clientAsset, compareVersions, setupAsset } = require('../src/updates');
+const { Library, isFileName } = require('../src/library');
+const { takeOver } = require('../src/takeover');
+const { clientAsset, setupAsset } = require('../src/updates');
+const { VERSIONS, addVersions, compareVersions, versionOf } = require('../src/versions');
 const { extract } = require('../src/zip');
+
+/** Automatic updates change it, so the tests do not name it. */
+const NEWEST = VERSIONS[0].id;
 
 let server;
 let base;
@@ -135,33 +140,144 @@ test('archives cannot write outside their folder', () => {
 });
 
 test('mods can be added, switched off and on', () => {
-  const mods = new Mods(path.join(folder, 'mods'), versionOf('1.8.9'));
+  const library = new Library(folder, versionOf('1.8.9'));
   const source = path.join(folder, 'Cool-1.0.jar');
   fs.writeFileSync(source, zip('mcmod.info', '[{"name":"Cool Mod","version":"1.0"}]'));
-  mods.add(source);
-  assert.deepEqual(mods.list(), [{ file: 'Cool-1.0.jar', enabled: true, name: 'Cool Mod', version: '1.0' }]);
-  mods.setEnabled('Cool-1.0.jar', false);
-  assert.equal(mods.list()[0].enabled, false);
-  mods.setEnabled('Cool-1.0.jar', true);
-  assert.equal(mods.list()[0].enabled, true);
-  assert.throws(() => mods.setEnabled('..\\other.jar', false), /Unknown mod/);
-  assert.throws(() => mods.setEnabled('pulse-client.jar', false), /Unknown mod/);
-  assert.equal(isModName('../x.jar'), false);
+  library.add('mod', source);
+  assert.deepEqual(library.list('mod'), [{ file: 'Cool-1.0.jar', enabled: true, name: 'Cool Mod', version: '1.0' }]);
+  library.setEnabled('Cool-1.0.jar', false);
+  assert.equal(library.list('mod')[0].enabled, false);
+  library.setEnabled('Cool-1.0.jar', true);
+  assert.equal(library.list('mod')[0].enabled, true);
+  assert.throws(() => library.setEnabled('..\\other.jar', false), /Unknown file/);
+  assert.throws(() => library.setEnabled('pulse-client.jar', false), /Unknown file/);
+  assert.throws(() => library.add('resourcepack', source), /\.zip/);
+  assert.throws(() => library.list('constructor'), /Unknown kind/);
+  assert.equal(isFileName('../x.jar', '.jar'), false);
 });
 
 test('Fabric mods show their name, and Fabric API belongs to the launcher', async () => {
-  const mods = new Mods(path.join(folder, 'mods'), versionOf('1.21.11'));
+  const library = new Library(folder, versionOf('1.21.11'));
   const source = path.join(folder, 'cool-fabric.jar');
   fs.writeFileSync(source, zip('fabric.mod.json', '{"schemaVersion":1,"id":"cool","name":"Cool","version":"2.0"}'));
-  mods.add(source);
+  library.add('mod', source);
   fs.copyFileSync(source, path.join(folder, 'mods', 'fabric-api.jar'));
-  assert.deepEqual(mods.list(), [{ file: 'cool-fabric.jar', enabled: true, name: 'Cool', version: '2.0' }]);
-  assert.throws(() => mods.setEnabled('fabric-api.jar', false), /Unknown mod/);
-  assert.deepEqual(await mods.install('P7dR8mSH'), []);
+  assert.deepEqual(library.list('mod'), [{ file: 'cool-fabric.jar', enabled: true, name: 'Cool', version: '2.0' }]);
+  assert.throws(() => library.setEnabled('fabric-api.jar', false), /Unknown file/);
+  assert.deepEqual(await library.install('mod', 'P7dR8mSH'), []);
+});
+
+/** Answers like Modrinth, whose files are fetched from its real address only. */
+function modrinth(project, version, filename, dependencies = []) {
+  const content = Buffer.from(`${project} ${version}`);
+  const file = { url: `https://cdn.modrinth.com/${filename}`, filename, primary: true, hashes: { sha512: crypto.createHash('sha512').update(content).digest('hex') } };
+  files[file.url] = content;
+  return [{ project_id: project, version_number: version, files: [file], dependencies: dependencies.map((id) => ({ project_id: id, dependency_type: 'required' })) }];
+}
+const files = {};
+async function withModrinth(action) {
+  const real = globalThis.fetch;
+  globalThis.fetch = (url, options) => (files[url] ? Promise.resolve(new Response(files[url])) : real(url, options));
+  try {
+    return await action();
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+const versionsAddress = (project, id, loader) => `/project/${project}/version?${new URLSearchParams({ game_versions: JSON.stringify([id]), loaders: JSON.stringify([loader]) })}`;
+
+test('the library searches for the chosen version and marks what is installed', async () => {
+  const library = new Library(folder, versionOf(NEWEST), base);
+  const query = (facets, sort) => `/search?${new URLSearchParams({ query: 'x', facets: JSON.stringify(facets), index: sort, offset: '20', limit: '20' })}`;
+  const hits = { total_hits: 21, hits: [{ project_id: 'pack', title: 'Pack', author: 'A', description: 'D', downloads: 3, icon_url: null }] };
+  answers[query([[`versions:${NEWEST}`], ['project_type:resourcepack'], ['categories:realistic']], 'downloads')] = [200, hits];
+  answers[versionsAddress('pack', NEWEST, 'minecraft')] = [200, modrinth('pack', '1', 'Pack 1.zip')];
+  const search = () => library.search({ kind: 'resourcepack', query: 'x', sort: 'downloads', category: 'realistic', offset: 20 });
+  assert.deepEqual((await search()).items, [{ id: 'pack', name: 'Pack', author: 'A', summary: 'D', downloads: 3, icon: '', installed: false }]);
+  await withModrinth(() => library.install('resourcepack', 'pack'));
+  assert.ok(fs.existsSync(path.join(folder, 'resourcepacks', 'Pack 1.zip')));
+  assert.equal((await search()).items[0].installed, true);
+  answers[query([[`versions:${NEWEST}`], ['project_type:shader'], ['categories:iris']], 'relevance')] = [200, { total_hits: 0, hits: [] }];
+  assert.equal((await library.search({ kind: 'shader', query: 'x', sort: 'nonsense', category: '"]', offset: 20 })).total, 0);
+});
+
+test('installing brings what is needed and replaces the old version', async () => {
+  const library = new Library(folder, versionOf(NEWEST), base);
+  answers[versionsAddress('main', NEWEST, 'fabric')] = [200, modrinth('main', '1', 'main-1.jar', ['needed', 'P7dR8mSH'])];
+  answers[versionsAddress('needed', NEWEST, 'fabric')] = [200, modrinth('needed', '1', 'needed-1.jar')];
+  answers[versionsAddress('shader', NEWEST, 'iris')] = [200, modrinth('shader', '1', 'shader-1.zip')];
+  answers[versionsAddress('YL57xq9U', NEWEST, 'fabric')] = [200, modrinth('YL57xq9U', '1', 'iris-1.jar')];
+  await withModrinth(async () => {
+    assert.deepEqual(await library.install('mod', 'main'), ['needed-1.jar', 'main-1.jar']);
+    answers[versionsAddress('main', NEWEST, 'fabric')] = [200, modrinth('main', '2', 'main-2.jar')];
+    await library.install('mod', 'main');
+    assert.deepEqual(await library.install('shader', 'shader'), ['iris-1.jar', 'shader-1.zip']);
+  });
+  assert.deepEqual(library.list('mod').map((mod) => mod.file), ['iris-1.jar', 'main-2.jar', 'needed-1.jar']);
+  answers[versionsAddress('bad', NEWEST, 'fabric')] = [200, [{ project_id: 'bad', files: [{ url: 'https://example.com/bad.jar', filename: 'bad.jar', hashes: {} }] }]];
+  await assert.rejects(library.install('mod', 'bad'), /unexpected file/);
+  await assert.rejects(library.install('mod', '../x').then((names) => { if (!names.length) throw new Error('refused'); }), /refused/);
+});
+
+test('a new version takes over settings, worlds and mods', async () => {
+  const [from, to] = ['1.21.11', NEWEST].map((id) => layout(folder, id));
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  };
+  assert.equal(await takeOver(folder, NEWEST), '');
+  write(path.join(from.game, 'options.txt'), 'fov:0.5');
+  write(path.join(from.game, 'saves', 'World', 'level.dat'), 'world');
+  write(path.join(from.game, 'pulse', 'config.json'), '{}');
+  write(path.join(from.game, 'pulse', 'server', 'server.jar'), 'x');
+  const [good, unknown] = [zip('fabric.mod.json', '{"name":"Good"}'), zip('fabric.mod.json', '{"name":"Unknown"}')];
+  write(path.join(from.mods, 'good.jar'), good);
+  write(path.join(from.mods, 'unknown.jar'), unknown);
+  answers['/version_files'] = [200, { [crypto.createHash('sha512').update(good).digest('hex')]: { project_id: 'good' } }];
+  answers[versionsAddress('good', NEWEST, 'fabric')] = [200, modrinth('good', '2', 'good-2.jar')];
+  const notice = await withModrinth(() => takeOver(folder, NEWEST, () => {}, (files) => new Library(files.game, files.version, base)));
+  assert.match(notice, /copied from 1\.21\.11.*Not available for [\d.]+ yet: Unknown/);
+  assert.equal(fs.readFileSync(path.join(to.game, 'saves', 'World', 'level.dat'), 'utf8'), 'world');
+  assert.ok(fs.existsSync(path.join(from.game, 'saves', 'World', 'level.dat')));
+  assert.ok(fs.existsSync(path.join(to.game, 'pulse', 'config.json')) && !fs.existsSync(path.join(to.game, 'pulse', 'server')));
+  assert.deepEqual(fs.readdirSync(to.mods), ['good-2.jar']);
+  assert.equal(await takeOver(folder, NEWEST), '');
+});
+
+test('new Minecraft versions are added, but only from the official sources', () => {
+  const known = require(`../src/versions/${NEWEST}.json`);
+  const next = structuredClone(known);
+  next.id = '99.1';
+  next.profile.inheritsFrom = '99.1';
+  next.client = { version: '1.4.0', url: 'https://github.com/a/b/releases/download/v1.4.0/pulse-client-mc99.1-1.4.0.jar', sha256: 'a'.repeat(64), size: 1 };
+  const changed = (change) => {
+    const copy = structuredClone(next);
+    change(copy);
+    return [copy];
+  };
+  for (const change of [
+    (copy) => { copy.id = '../99.1'; },
+    (copy) => { copy.manifest.url = 'https://example.com/x.json'; },
+    (copy) => { copy.client.url = 'https://github.com/other/b/releases/download/v1/x.jar'; },
+    (copy) => { copy.profile.libraries[0].name = 'a:..\\..\\b:1'; },
+    (copy) => { copy.profile.libraries[0].sha1 = ''; },
+    (copy) => { delete copy.client; }
+  ]) assert.equal(addVersions(changed(change), 'a/b'), false);
+  const before = VERSIONS.length;
+  // The version that comes with the launcher is not replaced.
+  assert.equal(addVersions([{ ...known, client: next.client }], 'a/b'), false);
+  assert.equal(versionOf(NEWEST).client, null);
+  assert.equal(addVersions([next], 'a/b'), true);
+  assert.equal(addVersions([next], 'a/b'), false);
+  assert.equal(VERSIONS.length, before + 1);
+  assert.equal(VERSIONS[0].id, '99.1');
+  assert.equal(layout(folder, '99.1').version.client.version, '1.4.0');
+  VERSIONS.shift();
 });
 
 test('versions keep their games apart', () => {
-  const [old, modern] = VERSIONS.map(({ id }) => layout(folder, id));
+  const [modern, old] = [NEWEST, '1.8.9'].map((id) => layout(folder, id));
+  assert.deepEqual(VERSIONS.map(({ id }) => id), [VERSIONS[0].id, '1.21.11', '1.8.9']);
   for (const key of ['game', 'mods', 'java', 'natives', 'client', 'vanillaJson']) assert.notEqual(old[key], modern[key]);
   assert.equal(old.game, path.join(folder, 'game'));
   assert.throws(() => layout(folder, '1.7.10'), /Unknown version/);
@@ -199,7 +315,7 @@ test('updates need a newer version and a published checksum', () => {
   assert.equal(compareVersions('1.0', '1.0.0'), 0);
   const asset = { name: 'pulse-client-1.1.0.jar', browser_download_url: 'u', digest: `sha256:${'a'.repeat(64)}`, size: 1 };
   const modern = { ...asset, name: 'pulse-client-mc1.21.11-1.2.0.jar' };
-  const [forge, fabric] = VERSIONS.map((version) => version.asset);
+  const [forge, fabric] = ['1.8.9', '1.21.11'].map((id) => versionOf(id).asset);
   assert.equal(clientAsset({ assets: [modern, asset] }, forge).version, '1.1.0');
   assert.equal(clientAsset({ assets: [asset, modern] }, fabric).version, '1.2.0');
   assert.equal(clientAsset({ assets: [asset] }, fabric), null);
@@ -212,4 +328,12 @@ test('the launcher only updates to a newer setup with a checksum', () => {
   assert.equal(setupAsset({ tag_name: 'v1.1.0', assets: [setup] }, '1.1.0'), null);
   assert.equal(setupAsset({ tag_name: 'v1.1.0', assets: [{ ...setup, digest: null }] }, '1.0.0'), null);
   assert.equal(setupAsset({ tag_name: 'nightly', assets: [setup] }, '1.0.0'), null);
+});
+
+test('a new version replaces the current one in the build and keeps older clients available', () => {
+  const { withProperties } = require('../scripts/new-version');
+  const { mergeDescriptions } = require('../scripts/release');
+  assert.equal(withProperties('version=1\nminecraft=26.4.1\njava=25\n', { minecraft: '26.5', java: 26 }), 'version=1\nminecraft=26.5\njava=26\n');
+  const merged = mergeDescriptions([{ id: '26.4.1', client: 'old' }, { id: '1.21.11', client: 'old' }], [{ id: '26.10', client: 'new' }, { id: '1.21.11', client: 'new' }]);
+  assert.deepEqual(merged.map(({ id, client }) => `${id} ${client}`), ['26.10 new', '26.4.1 old', '1.21.11 new']);
 });

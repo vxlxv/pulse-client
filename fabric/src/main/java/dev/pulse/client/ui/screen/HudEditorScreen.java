@@ -11,6 +11,7 @@ import dev.pulse.client.render.Gfx;
 import dev.pulse.client.render.Render2D;
 import dev.pulse.client.render.ScaledResolution;
 import dev.pulse.client.render.Theme;
+import dev.pulse.client.service.SampleItems;
 import dev.pulse.client.setting.Setting;
 import dev.pulse.client.ui.PulseScreen;
 import dev.pulse.client.ui.Ui;
@@ -31,7 +32,10 @@ public final class HudEditorScreen extends PulseScreen {
     private boolean showLayouts;
     private String layoutName = "";
 
-    public HudEditorScreen(Screen parent) { super(parent); }
+    public HudEditorScreen(Screen parent) {
+        super(parent);
+        SampleItems.prepare();
+    }
 
     @Override protected void draw(float w, float h, float partialTicks) {
         if (mc.level == null) Render2D.backdrop(w, h, 0);

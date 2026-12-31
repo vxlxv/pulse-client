@@ -2,18 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { getJson, download, downloadAll } = require('./download');
-const { PULSE } = require('./mods');
-
-/** -1, 0 or 1 for "1.2.10" style versions. */
-function compareVersions(a, b) {
-  const left = a.split('.').map(Number);
-  const right = b.split('.').map(Number);
-  for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    const difference = (left[i] || 0) - (right[i] || 0);
-    if (difference) return Math.sign(difference);
-  }
-  return 0;
-}
+const { PULSE } = require('./library');
+const { addVersions, compareVersions } = require('./versions');
 
 /** Finds the client JAR whose name matches `pattern` in a GitHub release; only accepts files GitHub published a checksum for. */
 function clientAsset(release, pattern) {
@@ -65,29 +55,47 @@ function installedVersion(modsFolder) {
 
 function setInstalled(modsFolder, version) { fs.writeFileSync(path.join(modsFolder, '..', 'pulse-client.version'), version); }
 
+/**
+ * Learns about Minecraft versions that came out after this launcher. The list is an asset of the newest release and
+ * kept in `file` for starts without a connection. Returns whether there is a new version.
+ */
+async function updateVersions({ file, repository }) {
+  if (!repository) return false;
+  const release = await getJson(`https://api.github.com/repos/${repository}/releases/latest`);
+  const asset = (release.assets || []).find((candidate) => candidate.name === 'versions.json' && /^sha256:[0-9a-f]{64}$/.test(candidate.digest || ''));
+  if (!asset) return false;
+  await downloadAll([{ url: asset.browser_download_url, file, checksum: asset.digest }]);
+  return addVersions(JSON.parse(fs.readFileSync(file, 'utf8')), repository);
+}
+
 /** Installs the bundled client if it is newer, then a newer release if there is one and the network allows. */
-async function updateClient({ modsFolder, bundled, pattern, repository, report = () => {} }) {
+async function updateClient({ modsFolder, bundled, published, pattern, repository, report = () => {} }) {
   fs.mkdirSync(modsFolder, { recursive: true });
   const target = path.join(modsFolder, PULSE);
   let version = installedVersion(modsFolder);
-  if (!version || compareVersions(bundled.version, version) > 0) {
+  if (bundled && (!version || compareVersions(bundled.version, version) > 0)) {
     fs.copyFileSync(bundled.file, target);
     version = bundled.version;
     setInstalled(modsFolder, version);
   }
-  if (!repository) return version;
+  const candidates = published ? [{ ...published, checksum: `sha256:${published.sha256}` }] : [];
   try {
-    const asset = clientAsset(await getJson(`https://api.github.com/repos/${repository}/releases/latest`), pattern);
-    if (asset && compareVersions(asset.version, version) > 0) {
-      report(`Updating Pulse Client to ${asset.version}`, null);
+    if (repository) candidates.unshift(clientAsset(await getJson(`https://api.github.com/repos/${repository}/releases/latest`), pattern));
+  } catch {
+    // Offline or no release yet: the installed version still works.
+  }
+  for (const asset of candidates) {
+    if (!asset || version && compareVersions(asset.version, version) <= 0) continue;
+    report(`Updating Pulse Client to ${asset.version}`, null);
+    try {
       await download({ url: asset.url, file: target, checksum: asset.checksum });
       version = asset.version;
       setInstalled(modsFolder, version);
+    } catch (error) {
+      if (!version) throw error;
     }
-  } catch {
-    // Offline or no release yet: the installed version still works.
   }
   return version;
 }
 
-module.exports = { compareVersions, clientAsset, setupAsset, downloadSetup, installedVersion, updateClient };
+module.exports = { clientAsset, setupAsset, downloadSetup, installedVersion, updateClient, updateVersions };

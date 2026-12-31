@@ -1,9 +1,15 @@
 'use strict';
-// Minecraft 1.21.11 with Fabric.
+// Minecraft versions with Fabric. Each is only a description, so new ones can be added without a new launcher.
 const path = require('node:path');
 const { allowedOnWindows, mavenPath } = require('./libraries');
-const { FABRIC_API } = require('./mods');
-const versionInfo = require('./fabric-profile.json');
+const { FABRIC_API } = require('./library');
+
+const SOURCES = {
+  manifest: ['https://piston-meta.mojang.com/'],
+  fabricApi: ['https://cdn.modrinth.com/data/P7dR8mSH/'],
+  library: ['https://maven.fabricmc.net/', 'https://libraries.minecraft.net/']
+};
+const SHA1 = /^[0-9a-f]{40}$/;
 
 /** Arguments without those that need a feature such as the demo mode. */
 function plain(list) {
@@ -13,45 +19,56 @@ function plain(list) {
   });
 }
 
-module.exports = {
-  id: '1.21.11',
-  loader: 'fabric',
-  loaderName: 'Fabric',
-  profile: 'pulse-client-1.21.11',
-  profileName: 'Pulse Client 1.21.11',
-  manifest: {
-    url: 'https://piston-meta.mojang.com/v1/packages/bda29aadf2d68522df61f4d69bd74fe17c32b354/1.21.11.json',
-    sha1: 'bda29aadf2d68522df61f4d69bd74fe17c32b354'
-  },
-  java: 21,
-  folders: { java: 'java-21', natives: 'natives-1.21.11', game: 'game-1.21.11' },
-  bundled: 'pulse-client-1.21.11.jar',
-  asset: /^pulse-client-mc1\.21\.11-(\d+(?:\.\d+)*)\.jar$/,
-  libraries: versionInfo.libraries.map((library) => {
-    const file = mavenPath(library.name);
-    return { name: library.name, path: file, url: library.url + file, sha1: library.sha1, size: library.size };
-  }),
+const isTexts = (list) => Array.isArray(list) && list.every((item) => typeof item === 'string');
+const isFile = (file, sources) => typeof file?.url === 'string' && sources.some((source) => file.url.startsWith(source)) && SHA1.test(file.sha1);
 
-  /** The client and most other mods need Fabric API. */
-  downloads: (files) => [{
-    url: 'https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar',
-    file: path.join(files.mods, FABRIC_API),
-    checksum: 'sha1:e5805026aba354802b6117cc69ec483650909a73',
-    size: 2426111
-  }],
+/** Whether a description is complete and only names the official sources. */
+function isDescription(value) {
+  const { id, java, manifest, fabricApi, profile } = value || {};
+  return /^\d+(\.\d+){1,2}$/.test(id) && Number.isInteger(java) && java >= 21 && java < 100
+    && isFile(manifest, SOURCES.manifest) && isFile(fabricApi, SOURCES.fabricApi)
+    && /^fabric-loader-[\w.+-]+$/.test(profile?.id) && profile.inheritsFrom === id && /^net\.fabricmc\.[\w.]+$/.test(profile.mainClass)
+    && isTexts(profile.arguments?.jvm) && isTexts(profile.arguments?.game)
+    && Array.isArray(profile.libraries) && profile.libraries.every((library) => /^[\w.-]+:[\w.-]+:[\w.+-]+$/.test(library.name) && isFile(library, SOURCES.library));
+}
 
-  finish() {},
-  versionInfo: () => versionInfo,
-  ownLibraries: [],
+function fabricVersion(description) {
+  const { id, java, manifest, fabricApi, profile, client = null } = description;
+  return {
+    id,
+    loader: 'fabric',
+    loaderName: 'Fabric',
+    profile: `pulse-client-${id}`,
+    profileName: `Pulse Client ${id}`,
+    manifest,
+    java,
+    folders: { java: `java-${java}`, natives: `natives-${id}`, game: `game-${id}` },
+    bundled: client ? null : `pulse-client-${id}.jar`,
+    client,
+    asset: new RegExp(`^pulse-client-mc${id.replaceAll('.', '\\.')}-(\\d+(?:\\.\\d+)*)\\.jar$`),
+    libraries: profile.libraries.map((library) => {
+      const file = mavenPath(library.name);
+      return { name: library.name, path: file, url: library.url + file, sha1: library.sha1, size: library.size };
+    }),
 
-  start(files, vanilla) {
-    return {
-      id: versionInfo.id,
-      mainClass: versionInfo.mainClass,
-      jars: [],
-      // The class path is added for every version in the same way.
-      jvm: [...plain(vanilla.arguments.jvm).filter((argument) => argument !== '-cp' && argument !== '${classpath}'), ...versionInfo.arguments.jvm],
-      game: [...plain(vanilla.arguments.game), ...versionInfo.arguments.game]
-    };
-  }
-};
+    /** The client and most other mods need Fabric API. */
+    downloads: (files) => [{ url: fabricApi.url, file: path.join(files.mods, FABRIC_API), checksum: `sha1:${fabricApi.sha1}`, size: fabricApi.size }],
+
+    finish() {},
+    versionInfo: () => profile,
+    ownLibraries: [],
+
+    start(files, vanilla) {
+      return {
+        id: profile.id,
+        mainClass: profile.mainClass,
+        jars: [],
+        // The class path is added for every version in the same way.
+        jvm: [...plain(vanilla.arguments.jvm).filter((argument) => argument !== '-cp' && argument !== '${classpath}'), ...profile.arguments.jvm],
+        game: [...plain(vanilla.arguments.game), ...profile.arguments.game]
+      };
+    }
+  };
+}
+
+module.exports = { fabricVersion, isDescription };
