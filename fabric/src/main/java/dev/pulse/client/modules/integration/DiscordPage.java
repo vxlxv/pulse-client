@@ -29,7 +29,7 @@ final class DiscordPage implements MenuPage {
         Fonts.MEDIUM.draw(Fonts.MEDIUM.trim(status(), 8.5f, w - 34), x + 23, y + 44.5f, 8.5f, Theme.TEXT);
         float sy = y + 78;
         for (int i = 0; i < STEPS.length; i++) {
-            Fonts.BOLD.draw(i + 1 + ".", x + 2, sy, 8, Theme.PURPLE);
+            Fonts.BOLD.draw(i + 1 + ".", x + 2, sy, 8, Theme.primary());
             Fonts.REGULAR.draw(STEPS[i], x + 14, sy, 8, Theme.TEXT_MUTED);
             sy += 15;
         }

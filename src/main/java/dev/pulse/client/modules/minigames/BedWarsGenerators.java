@@ -48,12 +48,12 @@ final class BedWarsGenerators extends HudModule {
     private void add(List<Entry> entries, String key) {
         if (!tracker.hasTimer(key)) return;
         long seconds = tracker.timerSeconds(key);
-        entries.add(new Entry(tracker.timerLabel(key), format(seconds), "bed_destruction".equals(key) ? Theme.DANGER : Theme.CYAN));
+        entries.add(new Entry(tracker.timerLabel(key), format(seconds), "bed_destruction".equals(key) ? Theme.DANGER : Theme.secondary()));
     }
 
     private static List<Entry> previewEntries() {
         List<Entry> entries = new ArrayList<>();
-        entries.add(new Entry("Diamond II", "01:25", Theme.CYAN));
+        entries.add(new Entry("Diamond II", "01:25", Theme.secondary()));
         entries.add(new Entry("Emerald III", "04:10", Theme.SUCCESS));
         entries.add(new Entry("Bed gone", "04:00", Theme.DANGER));
         entries.add(new Entry("Sudden Death", "08:00", Theme.WARNING));

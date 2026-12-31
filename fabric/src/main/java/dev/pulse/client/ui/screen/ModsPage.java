@@ -63,7 +63,7 @@ final class ModsPage implements MenuPage {
             boolean hover = ui.hovered(cx, cy, cw, 16);
             float t = ui.animate("chip:" + name, on ? 1 : 0, 16);
             Render2D.rounded(cx, cy, cw, 16, 8, hover ? Theme.SURFACE_HOVER : Theme.SURFACE);
-            if (t > 0) Render2D.horizontalGradient(cx, cy, cw, 16, 8, Colors.alpha(0xFF7A48F5, t), Colors.alpha(0xFF16B5CF, t));
+            if (t > 0) Render2D.horizontalGradient(cx, cy, cw, 16, 8, Colors.alpha(Theme.button(Theme.primaryShade(0xFF7A48F5)), t), Colors.alpha(Theme.button(Theme.secondaryShade(0xFF16B5CF)), t));
             Fonts.MEDIUM.draw(name, cx + 7, cy + 3.5f, 7.5f, Colors.mix(Theme.TEXT_MUTED, Theme.TEXT, t));
             if (hover && ui.isPressed()) {
                 filter = name;
@@ -114,9 +114,9 @@ final class ModsPage implements MenuPage {
         float on = ui.animate("on:" + id, module.isEnabled() ? 1 : 0, 14);
         float t = ui.animate("card:" + id, hover || module == selected ? 1 : 0, 14);
         Render2D.rounded(x, y, w, h, 8, Colors.mix(0xFF15151D, 0xFF1D1D27, t));
-        Render2D.outlineGradient(x, y, w, h, 8, 0.7f, Colors.mix(Theme.BORDER, Colors.withAlpha(Theme.PURPLE, 0xC0), on), Colors.mix(Theme.BORDER, Colors.withAlpha(Theme.CYAN, 0xC0), on));
-        Render2D.rounded(x + 8, y + 8, 18, 18, 5, Colors.mix(0xFF23232F, 0xFF3A2A6E, on));
-        Fonts.icon(module.icon(), x + 12, y + 12, 10, Colors.mix(Theme.TEXT_MUTED, 0xFFCFC0FF, on));
+        Render2D.outlineGradient(x, y, w, h, 8, 0.7f, Colors.mix(Theme.BORDER, Colors.withAlpha(Theme.primary(), 0xC0), on), Colors.mix(Theme.BORDER, Colors.withAlpha(Theme.secondary(), 0xC0), on));
+        Render2D.rounded(x + 8, y + 8, 18, 18, 5, Colors.mix(0xFF23232F, Theme.primaryShade(0xFF3A2A6E), on));
+        Fonts.icon(module.icon(), x + 12, y + 12, 10, Colors.mix(Theme.TEXT_MUTED, Theme.primaryShade(0xFFCFC0FF), on));
         Fonts.BOLD.draw(Fonts.BOLD.trim(module.name(), 8, w - 64), x + 32, y + 8, 8, Theme.TEXT);
         Fonts.REGULAR.draw(module.category().title, x + 32, y + 18, 6.5f, Theme.TEXT_FAINT);
         Fonts.REGULAR.draw(Fonts.REGULAR.trim(module.description(), 7, w - 44), x + 8, y + 35, 7, Theme.TEXT_MUTED);
@@ -140,7 +140,7 @@ final class ModsPage implements MenuPage {
     private void settings(Ui ui, Module module, float x, float y, float w, float h) {
         Render2D.rounded(x, y, w, h, 8, 0xFF15151D);
         Render2D.outline(x, y, w, h, 8, 0.7f, Theme.BORDER);
-        Fonts.icon(module.icon(), x + 10, y + 11, 10, Theme.PURPLE);
+        Fonts.icon(module.icon(), x + 10, y + 11, 10, Theme.primary());
         Fonts.BOLD.draw(Fonts.BOLD.trim(module.name(), 9, w - 74), x + 25, y + 9, 9, Theme.TEXT);
         if (ui.iconButton("mod.reset", "rotate-ccw", "Reset to defaults", x + w - 38, y + 8, 14, Theme.TEXT_MUTED)) module.resetToDefaults();
         if (ui.iconButton("mod.close", "x", "Close", x + w - 21, y + 8, 14, Theme.TEXT_MUTED)) selected = null;

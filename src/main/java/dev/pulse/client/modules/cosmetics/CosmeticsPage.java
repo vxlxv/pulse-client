@@ -91,7 +91,7 @@ public final class CosmeticsPage implements MenuPage {
             boolean worn = module.isEnabled() && design.is(name);
             boolean hover = ui.hovered(tx, ty, tile, tileHeight);
             Render2D.rounded(tx, ty, tile, tileHeight, 6, hover ? 0xFF23232F : 0xFF15151D);
-            if (worn) Render2D.outlineGradient(tx, ty, tile, tileHeight, 6, 1.2f, Theme.PURPLE, Theme.CYAN);
+            if (worn) Render2D.outlineGradient(tx, ty, tile, tileHeight, 6, 1.2f, Theme.primary(), Theme.secondary());
             pictures.computeIfAbsent(title + name, key -> new Picture(painter.apply(name))).draw(tx + 6, ty + 6, picture, picture * shape);
             String label = name.equals(CosmeticArt.CUSTOM) ? "Own colours" : name;
             Fonts.MEDIUM.drawCentered(Fonts.MEDIUM.trim(label, 6.5f, tile - 4), tx + tile / 2, ty + tileHeight - 13, 6.5f, worn ? Theme.TEXT : Theme.TEXT_MUTED);

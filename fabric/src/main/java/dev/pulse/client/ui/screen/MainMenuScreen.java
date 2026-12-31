@@ -30,7 +30,7 @@ public final class MainMenuScreen extends PulseScreen {
         float titleWidth = Fonts.BOLD.width("PULSE", 30);
         Fonts.BOLD.draw("PULSE", cx - titleWidth / 2, top + 50, 30, Colors.alpha(Theme.TEXT, intro));
         Fonts.MEDIUM.drawCentered("CLIENT  \u00b7  1.21.11", cx, top + 86, 8, Colors.alpha(Theme.TEXT_MUTED, intro));
-        Render2D.pulseLine(cx - 90, top + 108, 180, 9, 1, Colors.alpha(Theme.PURPLE, 0.9), Colors.alpha(Theme.CYAN, 0.9), Math.min(1, age / 1.1f));
+        Render2D.pulseLine(cx - 90, top + 108, 180, 9, 1, Colors.alpha(Theme.primary(), 0.9), Colors.alpha(Theme.secondary(), 0.9), Math.min(1, age / 1.1f));
 
         float bw = 200;
         float bx = cx - bw / 2;
@@ -46,7 +46,7 @@ public final class MainMenuScreen extends PulseScreen {
         String name = Privacy.get().playerName(mc.getUser().getName());
         float nameW = Fonts.MEDIUM.width(name, 8);
         Render2D.rounded(12, 12, nameW + 32, 22, 11, 0x66181822);
-        Render2D.circle(23, 23, 7, Theme.PURPLE);
+        Render2D.circle(23, 23, 7, Theme.primary());
         Fonts.icon("user", 19, 19, 8, 0xFFFFFFFF);
         Fonts.MEDIUM.draw(name, 35, 18, 8, Theme.TEXT);
 

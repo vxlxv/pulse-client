@@ -1,8 +1,10 @@
 #version 120
-// Animated main-menu backdrop: charcoal base, drifting purple and cyan glow, faint grid.
+// Animated main-menu backdrop: charcoal base, drifting glow in the accent colours, faint grid.
 varying vec2 uv;
 uniform vec2 size;
 uniform float time;
+uniform vec4 first;
+uniform vec4 second;
 
 float glow(vec2 p, vec2 center, float r) {
     float d = length(p - center) / r;
@@ -15,8 +17,8 @@ void main() {
     vec3 color = mix(vec3(0.035, 0.037, 0.050), vec3(0.018, 0.018, 0.026), uv.y);
     float a = glow(p, vec2(aspect * (0.20 + 0.06 * sin(time * 0.21)), 0.22 + 0.07 * cos(time * 0.17)), 0.62);
     float b = glow(p, vec2(aspect * (0.84 + 0.05 * cos(time * 0.16)), 0.80 + 0.08 * sin(time * 0.23)), 0.58);
-    color += vec3(0.42, 0.16, 0.95) * a * 0.26;
-    color += vec3(0.05, 0.72, 0.92) * b * 0.19;
+    color += first.rgb * a * 0.26;
+    color += second.rgb * b * 0.19;
     vec2 cell = abs(fract(p * 18.0) - 0.5);
     float line = smoothstep(0.485, 0.5, max(cell.x, cell.y));
     color += vec3(0.45, 0.50, 0.75) * line * 0.05 * (a + b);

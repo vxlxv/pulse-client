@@ -4,7 +4,7 @@
 @font-face { font-family: Lucide; src: url(../assets/lucide.ttf); }
 
 :root {
-  --purple: #8b5cff; --cyan: #22d3ee; --text: #f3f3f8; --muted: #a0a0b4; --faint: #77778c;
+  --purple: #8b5cff; --cyan: #22d3ee; --button: linear-gradient(90deg, #7a48f5, #17b4cf); --glow-first: rgba(91, 33, 182, .45); --glow-second: rgba(8, 90, 105, .5); --text: #f3f3f8; --muted: #a0a0b4; --faint: #77778c;
   --surface: #1a1a23; --hover: #23232f; --border: rgba(255, 255, 255, .12); --danger: #ff5c7a;
 }
 * { box-sizing: border-box; }
@@ -14,7 +14,7 @@ body { display: flex; flex-direction: column; overflow: hidden; background: #0b0
 i { font: normal 16px/1 Lucide; }
 
 .backdrop { position: fixed; inset: 0; z-index: -1;
-  background: radial-gradient(circle at 25% 10%, rgba(91, 33, 182, .45), transparent 45%), radial-gradient(circle at 95% 85%, rgba(8, 90, 105, .5), transparent 45%); }
+  background: radial-gradient(circle at 25% 10%, var(--glow-first), transparent 45%), radial-gradient(circle at 95% 85%, var(--glow-second), transparent 45%); }
 .backdrop::after { content: ""; position: absolute; inset: 0; opacity: .35;
   background-image: linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px); background-size: 44px 44px; }
 
@@ -23,8 +23,8 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
 button:hover:not(:disabled) { background: var(--hover); border-color: rgba(255, 255, 255, .22); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.primary { border: 0; background: linear-gradient(90deg, #7a48f5, #17b4cf); font-weight: 600; }
-.primary:hover:not(:disabled) { background: linear-gradient(90deg, #8b5cff, #22c8e4); }
+.primary { border: 0; background: var(--button); font-weight: 600; }
+.primary:hover:not(:disabled) { background: var(--button); filter: brightness(1.12); }
 
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 14px 16px; -webkit-app-region: drag; }
 header button, header input { -webkit-app-region: no-drag; }
@@ -35,18 +35,18 @@ header button, header input { -webkit-app-region: no-drag; }
 .avatar i { font-size: 14px; }
 nav { grid-column: 2; display: flex; gap: 4px; }
 nav button { border-color: transparent; background: none; color: var(--muted); height: 34px; }
-nav button.active { background: rgba(139, 92, 255, .2); color: var(--text); }
+nav button.active { background: color-mix(in srgb, var(--purple) 20%, transparent); color: var(--text); }
 .window { grid-column: 3; justify-self: end; display: flex; }
 .window button { width: 38px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); }
 #close:hover { background: var(--danger); color: #fff; }
 
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px; }
-.logo { width: 92px; filter: drop-shadow(0 0 30px rgba(139, 92, 255, .5)); }
+.logo { width: 92px; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--purple) 50%, transparent)); }
 h1 { margin: 16px 0 0; font-size: 46px; line-height: 1.1; font-weight: 600; letter-spacing: .5px; }
 h2 { margin: 0; font-size: 24px; font-weight: 600; }
 .choice { display: flex; gap: 3px; margin: 10px 0 8px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: rgba(16, 16, 22, .8); }
 .choice button { height: 28px; padding: 0 16px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 12px; }
-.choice button[aria-checked=true] { background: rgba(139, 92, 255, .32); color: var(--text); }
+.choice button[aria-checked=true] { background: color-mix(in srgb, var(--purple) 32%, transparent); color: var(--text); }
 h2 small { margin-left: 6px; color: var(--muted); font-size: 14px; font-weight: 500; }
 .line { width: 260px; margin-bottom: 18px; }
 #actions { width: 320px; display: grid; gap: 10px; }
@@ -79,7 +79,7 @@ select { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-
 .more { flex: none; align-self: center; margin: 6px 0; }
 .empty { margin: 40px auto; color: var(--faint); text-align: center; }
 .item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: rgba(21, 21, 29, .9); }
-.item .icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: rgba(139, 92, 255, .25); object-fit: cover; }
+.item .icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: color-mix(in srgb, var(--purple) 25%, transparent); object-fit: cover; }
 .item button { flex: none; height: 34px; }
 .item .about { flex: 1; min-width: 0; }
 .item b { font-weight: 600; }
@@ -90,6 +90,17 @@ select { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-
 .setting small { display: block; color: var(--muted); }
 output { width: 60px; text-align: right; }
 input[type=range] { width: 220px; accent-color: var(--purple); }
+stop:first-child { stop-color: var(--purple); }
+stop:last-child { stop-color: var(--cyan); }
+.setting.tall { flex-wrap: wrap; }
+#accents { flex-basis: 100%; display: flex; gap: 10px; margin-top: 10px; }
+#accents button { flex: 1; display: block; height: auto; padding: 0 0 5px; border: 0; background: none; color: var(--muted); font-size: 11px; }
+#accents i { display: block; width: auto; height: 26px; margin: 0 0 5px; border-radius: 7px; background: none; -webkit-mask: none; mask: none; }
+#accents [aria-checked=true] { color: var(--text); }
+#accents [aria-checked=true] i { outline: 2px solid var(--text); outline-offset: 2px; }
+#custom { display: flex; gap: 10px; }
+#custom[hidden] { display: none; }
+input[type=color] { width: 60px; height: 30px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: none; cursor: pointer; }
 .switch { appearance: none; position: relative; flex: none; width: 38px; height: 20px; margin: 0; border-radius: 10px; background: #2b2b38; cursor: pointer; transition: background .15s; }
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .switch:checked { background: linear-gradient(90deg, var(--purple), var(--cyan)); }

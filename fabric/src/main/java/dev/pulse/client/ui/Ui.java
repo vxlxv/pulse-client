@@ -213,7 +213,7 @@ public final class Ui {
             if (dragging) target = (mouseY - y - barH / 2) / (h - barH) * max;
             target = Math.max(0, Math.min(max, target));
             float shown = animations.getOrDefault("scroll:" + id, 0f);
-            Render2D.rounded(barX, y + shown / max * (h - barH), 2, barH, 1, dragging ? Theme.PURPLE : 0x33FFFFFF);
+            Render2D.rounded(barX, y + shown / max * (h - barH), 2, barH, 1, dragging ? Theme.primary() : 0x33FFFFFF);
         } else {
             target = 0;
         }
@@ -234,12 +234,12 @@ public final class Ui {
         int text = Theme.TEXT;
         switch (style) {
             case PRIMARY:
-                Render2D.shadow(x, y, w, h, 6, 7, Colors.alpha(Theme.PURPLE, 0.25 + 0.3 * t));
-                Render2D.horizontalGradient(x, y, w, h, 6, Colors.mix(0xFF7A48F5, 0xFF9268FF, t), Colors.mix(0xFF16B5CF, 0xFF33DDF4, t));
+                Render2D.shadow(x, y, w, h, 6, 7, Colors.alpha(Theme.primary(), 0.25 + 0.3 * t));
+                Render2D.horizontalGradient(x, y, w, h, 6, Colors.mix(Theme.button(Theme.primaryShade(0xFF7A48F5)), Theme.primaryShade(0xFF9268FF), t), Colors.mix(Theme.button(Theme.secondaryShade(0xFF16B5CF)), Theme.secondaryShade(0xFF33DDF4), t));
                 break;
             case SECONDARY:
                 Render2D.rounded(x, y, w, h, 6, Colors.mix(Theme.SURFACE, Theme.SURFACE_HOVER, t));
-                Render2D.outline(x, y, w, h, 6, 0.6f, Colors.mix(Theme.BORDER, Colors.withAlpha(Theme.PURPLE, 0x90), t));
+                Render2D.outline(x, y, w, h, 6, 0.6f, Colors.mix(Theme.BORDER, Colors.withAlpha(Theme.primary(), 0x90), t));
                 break;
             case DANGER:
                 Render2D.rounded(x, y, w, h, 6, Colors.alpha(Theme.DANGER, 0.14 + 0.16 * t));
@@ -277,7 +277,7 @@ public final class Ui {
     public boolean toggle(String id, boolean on, float x, float y) {
         float t = animate("tgl:" + id, on ? 1 : 0, 16);
         Render2D.rounded(x, y, 22, 12, 6, 0xFF32323F);
-        if (t > 0) Render2D.horizontalGradient(x, y, 22, 12, 6, Colors.alpha(Theme.PURPLE, t), Colors.alpha(Theme.CYAN, t));
+        if (t > 0) Render2D.horizontalGradient(x, y, 22, 12, 6, Colors.alpha(Theme.primary(), t), Colors.alpha(Theme.secondary(), t));
         Render2D.circle(x + 6 + 10 * t, y + 6, 4, 0xFFFFFFFF);
         return clicked(x - 2, y - 2, 26, 16);
     }
@@ -292,7 +292,7 @@ public final class Ui {
         boolean focus = id.equals(focused);
         float t = animate("fld:" + id, focus ? 1 : hover ? 0.4f : 0, 14);
         Render2D.rounded(x, y, w, h, 6, 0xFF15151D);
-        Render2D.outline(x, y, w, h, 6, 0.7f, Colors.mix(Theme.BORDER, Theme.PURPLE, t));
+        Render2D.outline(x, y, w, h, 6, 0.7f, Colors.mix(Theme.BORDER, Theme.primary(), t));
         float tx = x + 7;
         if (icon != null) {
             Fonts.icon(icon, tx, y + (h - 9) / 2, 9, Theme.TEXT_FAINT);
@@ -308,7 +308,7 @@ public final class Ui {
         float caretX = focus ? Fonts.REGULAR.width(value.substring(0, caret), size) : 0;
         float shift = Math.max(0, caretX - space + 2);
         Fonts.REGULAR.draw(value, tx - shift, ty, size, Theme.TEXT);
-        if (focus && System.currentTimeMillis() / 500 % 2 == 0) Render2D.rect(tx - shift + caretX, ty, 0.8f, Fonts.REGULAR.height(size), Theme.CYAN);
+        if (focus && System.currentTimeMillis() / 500 % 2 == 0) Render2D.rect(tx - shift + caretX, ty, 0.8f, Fonts.REGULAR.height(size), Theme.secondary());
         endClip();
         return value;
     }
@@ -358,7 +358,7 @@ public final class Ui {
         if (dragging) value = min + Math.max(0, Math.min(1, (mouseX - x) / w)) * (max - min);
         float t = animate("sld:" + id, (float) ((value - min) / (max - min)), 24);
         Render2D.rounded(x, y, w, 3, 1.5f, 0xFF32323F);
-        Render2D.horizontalGradient(x, y, Math.max(3, w * t), 3, 1.5f, Theme.PURPLE, Theme.CYAN);
+        Render2D.horizontalGradient(x, y, Math.max(3, w * t), 3, 1.5f, Theme.primary(), Theme.secondary());
         Render2D.circle(x + w * t, y + 1.5f, 3.5f + animate("slh:" + id, hover || dragging ? 1 : 0, 14), 0xFFFFFFFF);
         return value;
     }
@@ -401,7 +401,7 @@ public final class Ui {
         boolean open = id.equals(popupId);
         boolean hover = hovered(x, y, w, h);
         Render2D.rounded(x, y, w, h, 5, hover || open ? Theme.SURFACE_HOVER : Theme.SURFACE);
-        Render2D.outline(x, y, w, h, 5, 0.6f, open ? Theme.PURPLE : Theme.BORDER);
+        Render2D.outline(x, y, w, h, 5, 0.6f, open ? Theme.primary() : Theme.BORDER);
         Fonts.REGULAR.draw(Fonts.REGULAR.trim(mode.get(), 7.5f, w - 22), x + 7, y + (h - Fonts.REGULAR.height(7.5f)) / 2, 7.5f, Theme.TEXT);
         Fonts.icon("chevron-down", x + w - 13, y + (h - 8) / 2, 8, Theme.TEXT_MUTED);
         if (hover && pressed) {
@@ -421,7 +421,7 @@ public final class Ui {
             for (String option : mode.options()) {
                 boolean over = hovered(x + 2, oy, w - 4, 15);
                 if (over) Render2D.rounded(x + 2, oy, w - 4, 15, 4, Theme.SURFACE_HOVER);
-                Fonts.REGULAR.draw(option, x + 7, oy + 3, 7.5f, mode.is(option) ? Theme.CYAN : Theme.TEXT);
+                Fonts.REGULAR.draw(option, x + 7, oy + 3, 7.5f, mode.is(option) ? Theme.secondary() : Theme.TEXT);
                 if (over && pressed) {
                     mode.set(option);
                     closePopup();
@@ -436,10 +436,10 @@ public final class Ui {
         boolean listening = capturing == key;
         List<String> conflicts = Keybinds.conflicts(key);
         Render2D.rounded(x, y, w, h, 5, hover || listening ? Theme.SURFACE_HOVER : Theme.SURFACE);
-        Render2D.outline(x, y, w, h, 5, 0.6f, listening ? Theme.CYAN : conflicts.isEmpty() ? Theme.BORDER : Theme.WARNING);
+        Render2D.outline(x, y, w, h, 5, 0.6f, listening ? Theme.secondary() : conflicts.isEmpty() ? Theme.BORDER : Theme.WARNING);
         String text = listening ? "Press a key\u2026" : Keybinds.displayName(key.key());
         Fonts.REGULAR.drawCentered(Fonts.REGULAR.trim(text, 7.5f, w - 8), x + w / 2, y + (h - Fonts.REGULAR.height(7.5f)) / 2, 7.5f,
-                listening ? Theme.CYAN : key.isBound() ? Theme.TEXT : Theme.TEXT_FAINT);
+                listening ? Theme.secondary() : key.isBound() ? Theme.TEXT : Theme.TEXT_FAINT);
         if (hover) tooltip(conflicts.isEmpty() ? "Click to bind. Backspace unbinds, Esc cancels." : "Also used by " + String.join(", ", conflicts));
         if (hover && pressed) capturing = key;
         else if (hover && rightPressed) key.unbind();

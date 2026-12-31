@@ -117,7 +117,7 @@ final class ScreenshotsPage implements MenuPage {
             Render2D.image(texture, x + (w - iw) / 2, y + (picture - ih) / 2, iw, ih, hover ? 1 : 0.88f);
         }
         if (hover) {
-            Render2D.outline(x, y, w, picture, 3, 1, Colors.withAlpha(Theme.PURPLE, 0xC0));
+            Render2D.outline(x, y, w, picture, 3, 1, Colors.withAlpha(Theme.primary(), 0xC0));
             ui.tooltip("Open");
         }
         if (ui.clicked(x, y, w, picture)) inBackground("Could not open the picture", () -> Desktop.getDesktop().open(file));

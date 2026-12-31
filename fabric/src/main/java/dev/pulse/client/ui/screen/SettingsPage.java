@@ -1,6 +1,7 @@
 package dev.pulse.client.ui.screen;
 
 import dev.pulse.client.PulseClient;
+import dev.pulse.client.config.AccentSettings;
 import dev.pulse.client.config.ConfigManager;
 import dev.pulse.client.module.Category;
 import dev.pulse.client.module.Module;
@@ -37,7 +38,7 @@ final class SettingsPage implements MenuPage {
             boolean hover = ui.hovered(tx, ty, tw, 18);
             float t = ui.animate("tab:" + name, name.equals(tab) ? 1 : 0, 16);
             Fonts.MEDIUM.draw(name, tx + 6, ty + 3, 7.5f, Colors.mix(hover ? Theme.TEXT : Theme.TEXT_MUTED, Theme.TEXT, t));
-            Render2D.horizontalGradient(tx + 6, ty + 16, (tw - 12) * t, 1.4f, 0.7f, Theme.PURPLE, Theme.CYAN);
+            Render2D.horizontalGradient(tx + 6, ty + 16, (tw - 12) * t, 1.4f, 0.7f, Theme.primary(), Theme.secondary());
             if (hover && ui.isPressed()) {
                 tab = name;
                 ui.resetScroll("settings");
@@ -69,15 +70,39 @@ final class SettingsPage implements MenuPage {
         Fonts.REGULAR.draw(group.description(), x, y, 7.5f, Theme.TEXT_FAINT);
         y += 14;
         for (Setting<?> setting : group.settings()) {
-            if (setting.isVisible()) y += ui.setting("client." + group.id(), setting, x, y, w);
+            if (setting == PulseClient.settings().accent.palette) y += accent(ui, x, y, w);
+            else if (setting.isVisible()) y += ui.setting("client." + group.id(), setting, x, y, w);
         }
         return y;
+    }
+
+    /** The colour pairs to choose from, each shown as it will look. Returns the height. */
+    private float accent(Ui ui, float x, float y, float w) {
+        AccentSettings accent = PulseClient.settings().accent;
+        Fonts.MEDIUM.draw(accent.palette.name(), x, y + 3, 8, Theme.TEXT);
+        Fonts.REGULAR.draw(Fonts.REGULAR.trim(accent.palette.description(), 7, w), x, y + 14, 7, Theme.TEXT_FAINT);
+        int count = accent.palette.options().size();
+        float gap = 5;
+        float cell = (w - gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++) {
+            String option = accent.palette.options().get(i);
+            float cx = x + i * (cell + gap);
+            float cy = y + 28;
+            boolean chosen = accent.palette.is(option);
+            boolean hover = ui.hovered(cx, cy, cell, 32);
+            int[] colors = accent.colors(option);
+            Render2D.horizontalGradient(cx, cy, cell, 18, 5, colors[0] | 0xFF000000, colors[1] | 0xFF000000);
+            if (chosen || hover) Render2D.outline(cx - 1.5f, cy - 1.5f, cell + 3, 21, 6, 1, chosen ? Theme.TEXT : Theme.TEXT_FAINT);
+            Fonts.REGULAR.drawCentered(Fonts.REGULAR.trim(option, 7, cell + 4), cx + cell / 2, cy + 22, 7, chosen ? Theme.TEXT : Theme.TEXT_MUTED);
+            if (hover && ui.isPressed()) accent.palette.set(option);
+        }
+        return 66;
     }
 
     private float modules(Ui ui, Category category, float x, float y, float w) {
         for (Module module : PulseClient.modules().search("", category)) {
             Render2D.rounded(x, y, w, 24, 6, 0xFF15151D);
-            Fonts.icon(module.icon(), x + 8, y + 7, 10, module.isEnabled() ? Theme.PURPLE : Theme.TEXT_FAINT);
+            Fonts.icon(module.icon(), x + 8, y + 7, 10, module.isEnabled() ? Theme.primary() : Theme.TEXT_FAINT);
             Fonts.MEDIUM.draw(module.name(), x + 25, y + 7, 8, Theme.TEXT);
             Fonts.REGULAR.drawRight(Fonts.REGULAR.trim(module.description(), 7, w - 170), x + w - 40, y + 7.5f, 7, Theme.TEXT_FAINT);
             if (ui.toggle("list:" + module.id(), module.isEnabled(), x + w - 30, y + 6)) module.toggle();
@@ -128,7 +153,7 @@ final class SettingsPage implements MenuPage {
         for (String name : config.profiles()) {
             boolean active = name.equals(config.activeProfile());
             Render2D.rounded(x, y, w, 26, 6, 0xFF15151D);
-            if (active) Render2D.outlineGradient(x, y, w, 26, 6, 0.7f, Theme.PURPLE, Theme.CYAN);
+            if (active) Render2D.outlineGradient(x, y, w, 26, 6, 0.7f, Theme.primary(), Theme.secondary());
             Fonts.MEDIUM.draw(name, x + 10, y + 7.5f, 8, Theme.TEXT);
             float bx = x + w - 6;
             if (!name.equals(ConfigManager.DEFAULT_PROFILE)) {
@@ -153,7 +178,7 @@ final class SettingsPage implements MenuPage {
                 bx -= 50;
                 if (ui.button("use:" + name, "Use", null, bx, y + 4, 50, 18, Ui.Style.SECONDARY)) config.switchProfile(name);
             } else {
-                Fonts.MEDIUM.drawRight("Active", bx - 4, y + 8, 7, Theme.CYAN);
+                Fonts.MEDIUM.drawRight("Active", bx - 4, y + 8, 7, Theme.secondary());
             }
             y += 30;
         }

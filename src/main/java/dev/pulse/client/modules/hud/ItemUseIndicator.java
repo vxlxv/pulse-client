@@ -93,7 +93,7 @@ public final class ItemUseIndicator extends HudModule {
             ItemIcons.draw(row.icon, 3, y);
             text(row.text, 23, y, textColor.argb());
             Render2D.rounded(23, y + 12, BAR, 2.5f, 1.25f, 0x60000000);
-            Render2D.horizontalGradient(23, y + 12, Math.max(2.5f, BAR * row.fraction), 2.5f, 1.25f, Theme.PURPLE, Theme.CYAN);
+            Render2D.horizontalGradient(23, y + 12, Math.max(2.5f, BAR * row.fraction), 2.5f, 1.25f, Theme.primary(), Theme.secondary());
             y += 19;
         }
     }

@@ -35,7 +35,7 @@ public final class ServersTab implements MenuPage {
     private void choice(Ui ui, MenuPage page, String label, float x, float y) {
         boolean selected = page == current;
         float t = ui.animate("servers:" + label, selected ? 1 : ui.hovered(x, y, 56, 16) ? 0.4f : 0, 14);
-        Render2D.rounded(x, y, 56, 16, 5, Colors.alpha(Theme.PURPLE, 0.32 * t));
+        Render2D.rounded(x, y, 56, 16, 5, Colors.alpha(Theme.primary(), 0.32 * t));
         Fonts.MEDIUM.drawCentered(label, x + 28, y + 3.5f, 7.5f, Colors.mix(Theme.TEXT_MUTED, Theme.TEXT, t));
         if (!selected && ui.clicked(x, y, 56, 16)) show(page);
     }

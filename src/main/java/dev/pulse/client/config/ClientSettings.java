@@ -19,6 +19,7 @@ public final class ClientSettings {
     public final BooleanSetting autoUpdate = general.add(new BooleanSetting("autoUpdate", "Automatic updates", "Download new versions of Pulse Client from GitHub and install them when the game closes", true));
 
     public final SettingGroup ui = new SettingGroup("interface", "Interface", "How Pulse screens look");
+    public final AccentSettings accent = new AccentSettings(ui);
     public final BooleanSetting customMainMenu = ui.add(new BooleanSetting("customMainMenu", "Pulse main menu", "Replace the vanilla title screen", true));
     public final NumberSetting uiScale = ui.add(new NumberSetting("uiScale", "Interface scale", "Size of Pulse screens, independent of GUI scale", 1, 0.8, 1.3, 0.05, "x"));
     public final BooleanSetting animations = ui.add(new BooleanSetting("animations", "Animations", "Smooth transitions in Pulse screens", true));

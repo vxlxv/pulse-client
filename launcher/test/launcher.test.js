@@ -6,6 +6,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { after, before, beforeEach, test } = require('node:test');
+const { ACCENTS, cleanAccent } = require('../src/accents');
 const { Accounts } = require('../src/accounts');
 const { Auth } = require('../src/auth');
 const { downloadAll } = require('../src/download');
@@ -336,4 +337,16 @@ test('a new version replaces the current one in the build and keeps older client
   assert.equal(withProperties('version=1\nminecraft=26.4.1\njava=25\n', { minecraft: '26.5', java: 26 }), 'version=1\nminecraft=26.5\njava=26\n');
   const merged = mergeDescriptions([{ id: '26.4.1', client: 'old' }, { id: '1.21.11', client: 'old' }], [{ id: '26.10', client: 'new' }, { id: '1.21.11', client: 'new' }]);
   assert.deepEqual(merged.map(({ id, client }) => `${id} ${client}`), ['26.10 new', '26.4.1 old', '1.21.11 new']);
+});
+
+test('the launcher offers the accent colours of the client and refuses broken ones', () => {
+  for (const root of ['src', 'fabric/src']) {
+    const source = fs.readFileSync(path.join(__dirname, '../..', root, 'main/java/dev/pulse/client/config/AccentSettings.java'), 'utf8');
+    const pairs = [...source.matchAll(/PAIRS\.put\("(\w+)", new int\[\] \{0xFF(\w{6}), 0xFF(\w{6})\}/g)].map(([, name, a, b]) => [name, [`#${a.toLowerCase()}`, `#${b.toLowerCase()}`]]);
+    assert.deepEqual([['Pulse', ['#8b5cff', '#22d3ee']], ...pairs], Object.entries(ACCENTS));
+  }
+  assert.equal(cleanAccent({}).accent, 'Pulse');
+  assert.equal(cleanAccent({ accent: 'constructor' }).accent, 'Pulse');
+  assert.deepEqual(cleanAccent({ accent: 'Custom', accentColors: ['#123456', '#ABCDEF'] }), { accent: 'Custom', accentColors: ['#123456', '#ABCDEF'] });
+  assert.deepEqual(cleanAccent({ accentColors: ['red;', '#123456'] }).accentColors, ACCENTS.Pulse);
 });

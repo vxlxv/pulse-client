@@ -26,9 +26,9 @@ public final class WeatherInfo extends HudModule {
             moon = mc.theWorld.getMoonPhase();
         }
         String icon = weatherIcon == 1 ? "sun" : "cloud-rain";
-        Fonts.icon(icon, 6, 6, 12, weatherIcon == 1 ? Theme.WARNING : Theme.CYAN);
+        Fonts.icon(icon, 6, 6, 12, weatherIcon == 1 ? Theme.WARNING : Theme.secondary());
         text(weather, 24, 5, textColor.argb());
-        Fonts.icon("moon", 6, 21, 12, Theme.PURPLE);
+        Fonts.icon("moon", 6, 21, 12, Theme.primary());
         String moonText = MOONS[Math.floorMod(moon, MOONS.length)];
         text(moonText, 24, 20, textColor.argb());
     }

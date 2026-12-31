@@ -65,7 +65,7 @@ final class HostPanel implements MenuPage {
         Fonts.REGULAR.draw(Fonts.REGULAR.trim(detail, 7, w - 150), x + 24, y + 22, 7, state == ServerHost.State.OFF && !host.problem().isEmpty() ? Theme.DANGER : Theme.TEXT_MUTED);
         if (state == ServerHost.State.PREPARING) {
             Render2D.rounded(x + 24, y + 33, w - 160, 2.5f, 1.2f, 0xFF2B2B38);
-            Render2D.horizontalGradient(x + 24, y + 33, Math.max(2.5f, (w - 160) * host.progress()), 2.5f, 1.2f, Theme.PURPLE, Theme.CYAN);
+            Render2D.horizontalGradient(x + 24, y + 33, Math.max(2.5f, (w - 160) * host.progress()), 2.5f, 1.2f, Theme.primary(), Theme.secondary());
         }
         if (state == ServerHost.State.OFF) {
             if (ui.button("host.start", "Start", "play", x + w - 74, y + 10, 66, 20, Ui.Style.PRIMARY)) host.start();

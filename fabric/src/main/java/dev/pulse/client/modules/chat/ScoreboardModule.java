@@ -101,7 +101,7 @@ public final class ScoreboardModule extends HudModule {
         Board board = board(preview);
         float right = board.width + 6;
         write(board.title, 6 + (board.width - measure(board.title)) / 2, 3, textColor.argb());
-        if (accent.on()) Render2D.horizontalGradient(6, 14.5f, board.width, 0.8f, 0.4f, Theme.PURPLE, Theme.CYAN);
+        if (accent.on()) Render2D.horizontalGradient(6, 14.5f, board.width, 0.8f, 0.4f, Theme.primary(), Theme.secondary());
         for (int i = 0; i < board.names.size(); i++) {
             float y = 17 + i * ROW;
             write(board.names.get(i), 6, y, textColor.argb());

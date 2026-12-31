@@ -94,7 +94,7 @@ public final class Spotify extends HudModule {
         Fonts.BOLD.draw(Fonts.BOLD.trim(title, 8, w), x, 5, 8, textColor.argb());
         Fonts.REGULAR.draw(Fonts.REGULAR.trim(artist, 7, w), x, 15.5f, 7, Theme.TEXT_MUTED);
         Render2D.rounded(x, 27, w, 2, 1, 0x40FFFFFF);
-        if (duration > 0) Render2D.horizontalGradient(x, 27, Math.max(2, w * progress / duration), 2, 1, Theme.PURPLE, Theme.CYAN);
+        if (duration > 0) Render2D.horizontalGradient(x, 27, Math.max(2, w * progress / duration), 2, 1, Theme.primary(), Theme.secondary());
         Fonts.MEDIUM.draw(time(progress), x, 30.5f, 5.5f, Theme.TEXT_FAINT);
         Fonts.MEDIUM.drawRight(time(duration), x + w, 30.5f, 5.5f, Theme.TEXT_FAINT);
     }
@@ -105,7 +105,7 @@ public final class Spotify extends HudModule {
             Render2D.image(texture, x, y, size, size, 1);
             return;
         }
-        Render2D.horizontalGradient(x, y, size, size, 4, Colors.withAlpha(Theme.PURPLE, 0x70), Colors.withAlpha(Theme.CYAN, 0x70));
+        Render2D.horizontalGradient(x, y, size, size, 4, Colors.withAlpha(Theme.primary(), 0x70), Colors.withAlpha(Theme.secondary(), 0x70));
         Fonts.icon("music", x + size * 0.28f, y + size * 0.28f, size * 0.44f, Theme.TEXT);
     }
 

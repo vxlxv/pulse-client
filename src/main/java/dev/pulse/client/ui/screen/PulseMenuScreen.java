@@ -90,8 +90,8 @@ public final class PulseMenuScreen extends PulseScreen {
         float w = SIDEBAR - 16;
         boolean hover = ui.hovered(x, y, w, h);
         float t = ui.animate("nav:" + title, selected ? 1 : hover ? 0.35f : 0, 14);
-        Render2D.horizontalGradient(x, y, w, h, 6, Colors.alpha(Theme.PURPLE, 0.32 * t), Colors.alpha(Theme.CYAN, 0.10 * t));
-        if (selected) Render2D.verticalGradient(x, y + 5, 2, h - 10, 1, Theme.PURPLE, Theme.CYAN);
+        Render2D.horizontalGradient(x, y, w, h, 6, Colors.alpha(Theme.primary(), 0.32 * t), Colors.alpha(Theme.secondary(), 0.10 * t));
+        if (selected) Render2D.verticalGradient(x, y + 5, 2, h - 10, 1, Theme.primary(), Theme.secondary());
         int color = Colors.mix(Theme.TEXT_MUTED, Theme.TEXT, t * 1.5);
         Fonts.icon(icon, x + 8, y + h / 2 - 4.5f, 9, color);
         Fonts.MEDIUM.draw(title, x + 23, y + h / 2 - 5.5f, 8, color);

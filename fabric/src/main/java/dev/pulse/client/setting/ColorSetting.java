@@ -2,6 +2,7 @@ package dev.pulse.client.setting;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
+import dev.pulse.client.render.Theme;
 
 import java.util.Locale;
 
@@ -11,7 +12,8 @@ public final class ColorSetting extends Setting<Integer> {
         super(id, name, description, defaultArgb);
     }
 
-    public int argb() { return get(); }
+    /** The colour to draw with. As long as the player has not changed it, a default in a Pulse colour follows the accent. */
+    public int argb() { return get().equals(defaultValue()) ? Theme.accented(get()) : get(); }
 
     public static String format(int argb) { return String.format(Locale.ROOT, "#%08X", argb); }
 

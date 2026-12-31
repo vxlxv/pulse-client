@@ -66,12 +66,12 @@ public final class HudEditorScreen extends PulseScreen {
             float ew = element.width(true) * element.scale.asFloat() * unit;
             float eh = element.height(true) * element.scale.asFloat() * unit;
             boolean strong = element == selected || element == hovered;
-            Render2D.outline(ex - 1, ey - 1, ew + 2, eh + 2, 4, 0.8f, strong ? Theme.PURPLE : 0x40FFFFFF);
-            if (element == selected) Render2D.circle(ex + ew, ey + eh, 3, Theme.CYAN);
+            Render2D.outline(ex - 1, ey - 1, ew + 2, eh + 2, 4, 0.8f, strong ? Theme.primary() : 0x40FFFFFF);
+            if (element == selected) Render2D.circle(ex + ew, ey + eh, 3, Theme.secondary());
             if (element == hovered && element != selected) ui.tooltip(element.name());
         }
-        if (guideX >= 0) Render2D.rect(guideX * unit, 0, 0.6f, h, Colors.alpha(Theme.CYAN, 0.8));
-        if (guideY >= 0) Render2D.rect(0, guideY * unit, w, 0.6f, Colors.alpha(Theme.CYAN, 0.8));
+        if (guideX >= 0) Render2D.rect(guideX * unit, 0, 0.6f, h, Colors.alpha(Theme.secondary(), 0.8));
+        if (guideY >= 0) Render2D.rect(0, guideY * unit, w, 0.6f, Colors.alpha(Theme.secondary(), 0.8));
 
         toolbar(w, elements.isEmpty());
         if (showLayouts) layouts(8, 34, 190, layoutsHeight());
@@ -196,7 +196,7 @@ public final class HudEditorScreen extends PulseScreen {
         if (layouts.names().isEmpty()) Fonts.REGULAR.draw("No layouts saved yet", x + 10, ly + 6, 7.5f, Theme.TEXT_FAINT);
         for (String name : layouts.names()) {
             boolean active = name.equals(layouts.current());
-            Fonts.MEDIUM.draw(Fonts.MEDIUM.trim(name, 8, w - 96), x + 10, ly + 5, 8, active ? Theme.CYAN : Theme.TEXT);
+            Fonts.MEDIUM.draw(Fonts.MEDIUM.trim(name, 8, w - 96), x + 10, ly + 5, 8, active ? Theme.secondary() : Theme.TEXT);
             if (ui.button("layout.use:" + name, "Load", null, x + w - 84, ly + 2, 40, 17, Ui.Style.SECONDARY)) {
                 selected = null;
                 layouts.apply(name);

@@ -44,7 +44,7 @@ final class FriendsPage implements MenuPage {
         if (editing == null) {
             name = ui.textField("friends.name", name, "Player name", "user-plus", 16, x, y, space * 0.32f, 21);
         } else {
-            Fonts.BOLD.draw(shown(editing), x + 2, y + 5, 9, Theme.CYAN);
+            Fonts.BOLD.draw(shown(editing), x + 2, y + 5, 9, Theme.secondary());
         }
         note = ui.textField("friends.note", note, "Note", null, 100, x + space * 0.32f + 6, y, space * 0.42f, 21);
         group = ui.textField("friends.group", group, "Category", null, 24, x + space * 0.74f + 12, y, space * 0.26f, 21);
@@ -82,7 +82,7 @@ final class FriendsPage implements MenuPage {
             float cw = Fonts.MEDIUM.width(label, 7.5f) + 14;
             if (cx + cw > x + w) break;
             boolean on = label.equals("All") ? category == null : label.equalsIgnoreCase(category);
-            Render2D.rounded(cx, y, cw, 16, 8, on ? Colors.withAlpha(Theme.PURPLE, 0xB0) : Theme.SURFACE);
+            Render2D.rounded(cx, y, cw, 16, 8, on ? Colors.withAlpha(Theme.primary(), 0xB0) : Theme.SURFACE);
             Fonts.MEDIUM.draw(label, cx + 7, y + 3.5f, 7.5f, on ? Theme.TEXT : Theme.TEXT_MUTED);
             if (ui.clicked(cx, y, cw, 16)) category = label.equals("All") ? null : label;
             cx += cw + 5;
@@ -106,7 +106,7 @@ final class FriendsPage implements MenuPage {
     private void row(Ui ui, Friend friend, float x, float y, float w) {
         boolean here = isHere(friend.name);
         Render2D.rounded(x, y, w, ROW, 7, ui.hovered(x, y, w, ROW) ? 0xFF1D1D27 : 0xFF15151D);
-        Render2D.horizontalGradient(x + 8, y + 8, 20, 20, 6, Theme.PURPLE, Theme.CYAN);
+        Render2D.horizontalGradient(x + 8, y + 8, 20, 20, 6, Theme.primary(), Theme.secondary());
         String label = shown(friend.name);
         Fonts.BOLD.drawCentered(label.substring(0, 1).toUpperCase(java.util.Locale.ROOT), x + 18, y + 11, 10, 0xFFFFFFFF);
         Fonts.BOLD.draw(label, x + 36, y + 7, 8.5f, Theme.TEXT);

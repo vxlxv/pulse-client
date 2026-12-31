@@ -191,8 +191,8 @@ public final class Render2D {
 
     /** Heartbeat mark, the Pulse logo, fitted into a square of the given size. */
     public static void logo(float x, float y, float size) {
-        shadow(x, y, size, size, size * 0.28f, size * 0.35f, Colors.alpha(Theme.PURPLE, 0.45));
-        horizontalGradient(x, y, size, size, size * 0.28f, Theme.PURPLE, Theme.CYAN);
+        shadow(x, y, size, size, size * 0.28f, size * 0.35f, Colors.alpha(Theme.primary(), 0.45));
+        horizontalGradient(x, y, size, size, size * 0.28f, Theme.primary(), Theme.secondary());
         pulseLine(x + size * 0.16f, y + size * 0.5f, size * 0.68f, size * 0.52f, size * 0.085f, 0xFFFFFFFF, 0xFFFFFFFF, 1);
     }
 
@@ -211,11 +211,11 @@ public final class Render2D {
         }
     }
 
-    /** Animated backdrop of the main menu: charcoal with drifting purple and cyan light and a faint grid. */
+    /** Animated backdrop of the main menu: charcoal with drifting light in the accent colours and a faint grid. */
     public static void backdrop(float w, float h, float seconds) {
         verticalGradient(-1, -1, w + 2, h + 2, 0, 0xFF090A0D, 0xFF050507);
-        glow(w * (0.20f + 0.06f * (float) Math.sin(seconds * 0.21)), h * (0.22f + 0.07f * (float) Math.cos(seconds * 0.17)), h * 0.95f, 0x7A34FF, 0.26f);
-        glow(w * (0.84f + 0.05f * (float) Math.cos(seconds * 0.16)), h * (0.80f + 0.08f * (float) Math.sin(seconds * 0.23)), h * 0.9f, 0x0DB8EB, 0.19f);
+        glow(w * (0.20f + 0.06f * (float) Math.sin(seconds * 0.21)), h * (0.22f + 0.07f * (float) Math.cos(seconds * 0.17)), h * 0.95f, Theme.primaryShade(0xFF7A34FF), 0.26f);
+        glow(w * (0.84f + 0.05f * (float) Math.cos(seconds * 0.16)), h * (0.80f + 0.08f * (float) Math.sin(seconds * 0.23)), h * 0.9f, Theme.secondaryShade(0xFF0DB8EB), 0.19f);
         float cell = h / 18;
         for (float x = cell / 2; x < w; x += cell) rect(x, 0, 0.5f, h, 0x06A0B0FF);
         for (float y = cell / 2; y < h; y += cell) rect(0, y, w, 0.5f, 0x06A0B0FF);

@@ -40,13 +40,13 @@ public final class DirectionDisplay extends HudModule {
             float fade = Math.min(1, edge * 2.5f);
             if (mark % 45 == 0) {
                 String point = HudFormat.compassPoint(mark);
-                int color = mark == 0 ? Theme.CYAN : mark % 90 == 0 ? textColor.argb() : Theme.TEXT_MUTED;
+                int color = mark == 0 ? Theme.secondary() : mark % 90 == 0 ? textColor.argb() : Theme.TEXT_MUTED;
                 text(point, x - textWidth(point) / 2, 5, Colors.alpha(color, fade));
             } else {
                 Render2D.rect(x - 0.4f, 9, 0.8f, 4, Colors.alpha(Theme.TEXT_FAINT, fade));
             }
         }
-        Render2D.rounded(STRIP / 2 - 5, 1.5f, 10, 1.5f, 0.75f, Theme.PURPLE);
+        Render2D.rounded(STRIP / 2 - 5, 1.5f, 10, 1.5f, 0.75f, Theme.primary());
         if (degrees.on()) {
             String value = Math.round(heading) % 360 + "\u00b0";
             text(value, STRIP / 2 - textWidth(value) / 2, 17, Theme.TEXT_MUTED);

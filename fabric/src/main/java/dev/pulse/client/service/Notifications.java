@@ -28,7 +28,7 @@ public final class Notifications {
 
     private final List<Toast> toasts = new ArrayList<>();
 
-    public void info(String icon, String title, String message) { push(icon, title, message, Theme.PURPLE); }
+    public void info(String icon, String title, String message) { push(icon, title, message, Theme.primary()); }
     public void success(String title, String message) { push("check", title, message, Theme.SUCCESS); }
     public void error(String title, String message) { push("triangle-alert", title, message, Theme.DANGER); }
 
@@ -81,6 +81,6 @@ public final class Notifications {
         Fonts.BOLD.draw(Fonts.BOLD.trim(toast.title, 8, W - 40), x + 32, y + 6, 8, Colors.alpha(Theme.TEXT, alpha));
         Fonts.REGULAR.draw(Fonts.REGULAR.trim(toast.message, 7, W - 40), x + 32, y + 17, 7, Colors.alpha(Theme.TEXT_MUTED, alpha));
         Render2D.horizontalGradient(x + 7, y + H - 2, (W - 14) * remaining, 1, 0.5f,
-                Colors.alpha(toast.color, alpha), Colors.alpha(Theme.CYAN, alpha));
+                Colors.alpha(toast.color, alpha), Colors.alpha(Theme.secondary(), alpha));
     }
 }

@@ -142,6 +142,16 @@ public final class SmokeTest {
         shot("02-mods");
         step(12, () -> ((PulseMenuScreen) mc.currentScreen).show("Settings"));
         shot("03-settings");
+        step(2, () -> {
+            PulseClient.settings().accent.palette.set("Emerald");
+            mc.displayGuiScreen(new PulseMenuScreen(null));
+        });
+        shot("02-accent-mods");
+        step(2, () -> mc.displayGuiScreen(settings("Interface")));
+        shot("03-accent-settings");
+        step(2, () -> mc.displayGuiScreen(new MainMenuScreen()));
+        shot("04-accent-main-menu");
+        step(2, () -> PulseClient.settings().accent.palette.reset());
         int index = 0;
         for (MenuPage page : PulseClient.pages()) {
             step(12, () -> mc.displayGuiScreen(new PulseMenuScreen(null, page)));
@@ -149,6 +159,22 @@ public final class SmokeTest {
         }
         step(0, () -> mc.launchIntegratedServer("smoke", "smoke", new WorldSettings(1, WorldSettings.GameType.SURVIVAL, false, false, WorldType.FLAT)));
         steps.add(this::awaitWorld);
+    }
+
+    /** The settings, opened at one of their tabs. */
+    private PulseMenuScreen settings(String tab) {
+        PulseMenuScreen menu = new PulseMenuScreen(null);
+        menu.show("Settings");
+        try {
+            java.lang.reflect.Field page = PulseMenuScreen.class.getDeclaredField("current");
+            page.setAccessible(true);
+            java.lang.reflect.Field field = page.get(menu).getClass().getDeclaredField("tab");
+            field.setAccessible(true);
+            field.set(page.get(menu), tab);
+        } catch (ReflectiveOperationException e) {
+            failures.add(e.toString());
+        }
+        return menu;
     }
 
     private void awaitWorld() {

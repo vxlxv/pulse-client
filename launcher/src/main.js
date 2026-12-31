@@ -4,6 +4,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { ACCENTS, cleanAccent } = require('./accents');
 const { Accounts } = require('./accounts');
 const { Auth } = require('./auth');
 const { install, launchArguments, layout } = require('./game');
@@ -35,7 +36,7 @@ const auth = new Auth(config.microsoftClientId);
 
 let window;
 let accounts;
-let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false, version: NEWEST };
+let settings = { memory: Math.max(1024, Math.min(4096, Math.floor(totalMemory / 4))), keepOpen: false, version: NEWEST, ...cleanAccent({}) };
 let login = null;
 let busy = false;
 let game = null;
@@ -70,6 +71,7 @@ function cleanSettings(values) {
   return {
     memory: Number.isFinite(memory) ? Math.round(Math.min(Math.max(memory, 1024), Math.max(1024, totalMemory - 1024))) : settings.memory,
     keepOpen: values.keepOpen === true,
+    ...cleanAccent(values),
     version: VERSIONS.some(({ id }) => id === values.version) && values.version !== VERSIONS[0].id ? values.version : NEWEST
   };
 }
@@ -82,6 +84,7 @@ function state() {
     versions: VERSIONS.map(({ id, loaderName, profileName }, index) => ({ id, loaderName, profileName, newest: index === 0 })),
     launcherVersion: app.getVersion(),
     settings: { ...settings, version: chosen() },
+    accents: ACCENTS,
     totalMemory,
     running: game !== null,
     hasProject: PAGES.project !== ''

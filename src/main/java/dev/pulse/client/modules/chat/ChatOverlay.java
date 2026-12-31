@@ -67,7 +67,7 @@ final class ChatOverlay {
                 String name = filters.get(i).name;
                 float w = Fonts.MEDIUM.width(name, 7) + 10;
                 float on = ui.animate("tab" + i, i == ChatState.tabs.selected() ? 1 : ui.hovered(x, y, w, HEIGHT) ? 0.35f : 0, 16);
-                Render2D.rounded(x, y, w, HEIGHT, 4, Colors.mix(Theme.HUD_BACKGROUND, Colors.withAlpha(Theme.PURPLE, 0xD0), on));
+                Render2D.rounded(x, y, w, HEIGHT, 4, Colors.mix(Theme.HUD_BACKGROUND, Colors.withAlpha(Theme.primary(), 0xD0), on));
                 Fonts.MEDIUM.draw(name, x + 5, y + 1.8f, 7, Colors.mix(Theme.TEXT_MUTED, Theme.TEXT, on));
                 if (ui.clicked(x, y, w, HEIGHT)) ChatState.tabs.select(i);
                 x += w + 3;

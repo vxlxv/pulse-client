@@ -148,6 +148,16 @@ public final class SmokeTest {
             for (Module module : PulseClient.modules().all()) if (!module.isEnabled()) wereOff.add(module);
             all(true);
         });
+        step(2, () -> {
+            PulseClient.settings().accent.palette.set("Emerald");
+            mc.setScreen(new PulseMenuScreen(null));
+        });
+        shot("02-accent-mods");
+        step(2, () -> mc.setScreen(settings("Interface")));
+        shot("03-accent-settings");
+        step(2, () -> mc.setScreen(new MainMenuScreen()));
+        shot("04-accent-main-menu");
+        step(2, () -> PulseClient.settings().accent.palette.reset());
         int index = 0;
         for (MenuPage page : PulseClient.pages()) {
             step(4, () -> {
@@ -159,6 +169,22 @@ public final class SmokeTest {
         step(1, () -> {
             for (Module module : wereOff) module.setEnabled(false);
         });
+    }
+
+    /** The settings, opened at one of their tabs. */
+    private PulseMenuScreen settings(String tab) {
+        PulseMenuScreen menu = new PulseMenuScreen(null);
+        menu.show("Settings");
+        try {
+            java.lang.reflect.Field page = PulseMenuScreen.class.getDeclaredField("current");
+            page.setAccessible(true);
+            java.lang.reflect.Field field = page.get(menu).getClass().getDeclaredField("tab");
+            field.setAccessible(true);
+            field.set(page.get(menu), tab);
+        } catch (ReflectiveOperationException e) {
+            failures.add(e.toString());
+        }
+        return menu;
     }
 
     private void planHud() {

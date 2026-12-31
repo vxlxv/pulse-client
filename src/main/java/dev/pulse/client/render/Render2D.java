@@ -133,8 +133,8 @@ public final class Render2D {
 
     /** Heartbeat mark, the Pulse logo, fitted into a square of the given size. */
     public static void logo(float x, float y, float size) {
-        shadow(x, y, size, size, size * 0.28f, size * 0.35f, Colors.alpha(Theme.PURPLE, 0.45));
-        horizontalGradient(x, y, size, size, size * 0.28f, Theme.PURPLE, Theme.CYAN);
+        shadow(x, y, size, size, size * 0.28f, size * 0.35f, Colors.alpha(Theme.primary(), 0.45));
+        horizontalGradient(x, y, size, size, size * 0.28f, Theme.primary(), Theme.secondary());
         pulseLine(x + size * 0.16f, y + size * 0.5f, size * 0.68f, size * 0.52f, size * 0.085f, 0xFFFFFFFF, 0xFFFFFFFF, 1);
     }
 
@@ -164,6 +164,8 @@ public final class Render2D {
         backdrop.use();
         backdrop.set("size", w, h);
         backdrop.set("time", seconds);
+        backdrop.setColor("first", Theme.primaryShade(0xFF6B29F2));
+        backdrop.setColor("second", Theme.secondaryShade(0xFF0DB8EB));
         quad(0, 0, w, h, 0, 0, 1, 1);
         GL20.glUseProgram(previous);
     }

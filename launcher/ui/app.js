@@ -59,6 +59,50 @@ function showVersions() {
   $('optifine').hidden = chosen().loaderName !== 'Forge';
 }
 
+/** A colour made darker; 1 leaves it as it is. */
+const darker = (color, share) => `#${[1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`;
+
+/** Dark enough for white text on it. */
+function buttonColor(color) {
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+  return darker(color, Math.min(0.88, 165 / Math.max(1, 0.299 * red + 0.587 * green + 0.114 * blue)));
+}
+
+function paint([first, second]) {
+  const isDefault = state.accents.Pulse[0] === first && state.accents.Pulse[1] === second;
+  const values = {
+    '--purple': first,
+    '--cyan': second,
+    '--button': `linear-gradient(90deg, ${buttonColor(first)}, ${buttonColor(second)})`,
+    '--glow-first': `${darker(first, 0.6)}73`,
+    '--glow-second': `${darker(second, 0.4)}80`
+  };
+  // The style sheet holds the original look.
+  for (const [name, value] of Object.entries(values)) document.documentElement.style.setProperty(name, isDefault ? '' : value);
+}
+
+function showAccents() {
+  const { accent, accentColors } = state.settings;
+  const pairs = { ...state.accents, Custom: accentColors };
+  paint(pairs[accent]);
+  $('custom').hidden = accent !== 'Custom';
+  [$('first').value, $('second').value] = accentColors;
+  $('accents').replaceChildren(...Object.entries(pairs).map(([name, colors]) => {
+    const choice = element('button');
+    const sample = element('i');
+    sample.style.background = `linear-gradient(90deg, ${colors.join(', ')})`;
+    choice.append(sample, name);
+    choice.setAttribute('role', 'radio');
+    choice.setAttribute('aria-checked', name === accent);
+    choice.addEventListener('click', async () => {
+      await call('setSettings', { accent: name });
+      await refresh();
+      $('accents').querySelector('[aria-checked=true]').focus();
+    });
+    return choice;
+  }));
+}
+
 async function refresh() {
   state = await call('state');
   const { account, canLogin, running } = state;
@@ -77,6 +121,7 @@ async function refresh() {
   $('memory').value = state.settings.memory;
   $('keep-open').checked = state.settings.keepOpen;
   showMemory();
+  showAccents();
 }
 
 function showMemory() { $('memory-value').textContent = `${(Number($('memory').value) / 1024).toFixed(2).replace(/\.?0+$/, '')} GB`; }
@@ -279,6 +324,14 @@ $('query').addEventListener('input', () => {
 $('memory').addEventListener('input', showMemory);
 $('memory').addEventListener('change', () => call('setSettings', { memory: Number($('memory').value) }));
 $('keep-open').addEventListener('change', () => call('setSettings', { keepOpen: $('keep-open').checked }));
+
+for (const id of ['first', 'second']) {
+  $(id).addEventListener('input', () => paint([$('first').value, $('second').value]));
+  $(id).addEventListener('change', async () => {
+    await call('setSettings', { accentColors: [$('first').value, $('second').value] });
+    await refresh();
+  });
+}
 
 window.pulse.on('progress', ({ text, fraction }) => {
   $('progress').hidden = !text;

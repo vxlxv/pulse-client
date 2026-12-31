@@ -5,6 +5,7 @@
 - **Minecraft 26.4.1**, the newest version, with all 140 modules. The launcher marks it "(newest)" and chooses it for new players
 - **Library** in the launcher: mods, texture packs and shaders from Modrinth for your version, with categories and sorting, installed with one click
 - **New Minecraft versions by themselves:** every new version is built and tested automatically and appears in the launcher when all tests pass. Your settings, worlds and mods are taken over, the old version stays
+- **Accent colour:** eight colour pairs or your own two colours, for the client (Settings > Interface) and for the launcher. HUD labels and other colours you have not changed follow it. The default is the look you know
 - **Website** with the library: https://vxlxv.github.io/pulse-client/
 
 ## 1.3.0 (2026-12-31)

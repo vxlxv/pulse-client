@@ -67,12 +67,12 @@ final class SpotifyPage implements MenuPage {
 
     private void setup(Ui ui, float x, float y) {
         for (int i = 0; i < STEPS.length; i++) {
-            Fonts.BOLD.draw(i + 1 + ".", x + 2, y, 8, Theme.PURPLE);
+            Fonts.BOLD.draw(i + 1 + ".", x + 2, y, 8, Theme.primary());
             Fonts.REGULAR.draw(STEPS[i], x + 14, y, 8, Theme.TEXT_MUTED);
             y += 16;
             if (i != 1) continue;
             Render2D.rounded(x + 14, y, 190, 19, 5, 0xFF15151D);
-            Fonts.MEDIUM.draw(SpotifyClient.REDIRECT, x + 21, y + 4.5f, 8, Theme.CYAN);
+            Fonts.MEDIUM.draw(SpotifyClient.REDIRECT, x + 21, y + 4.5f, 8, Theme.secondary());
             if (ui.button("spotify.redirect", "Copy", "copy", x + 210, y, 52, 19, Ui.Style.SECONDARY)) Texts.copy(SpotifyClient.REDIRECT);
             y += 27;
         }
@@ -104,7 +104,7 @@ final class SpotifyPage implements MenuPage {
         Render2D.rounded(tx, by, tw, 3, 1.5f, 0x30FFFFFF);
         if (playback.durationMs > 0) {
             float filled = tw * progress / playback.durationMs;
-            Render2D.horizontalGradient(tx, by, Math.max(3, filled), 3, 1.5f, Theme.PURPLE, Theme.CYAN);
+            Render2D.horizontalGradient(tx, by, Math.max(3, filled), 3, 1.5f, Theme.primary(), Theme.secondary());
             if (hover) Render2D.circle(tx + filled, by + 1.5f, 3.5f, 0xFFFFFFFF);
             if (ui.clicked(tx, by - 4, tw, 11)) client.seek(module.application(), (long) ((ui.mouseX() - tx) / tw * playback.durationMs));
         }
