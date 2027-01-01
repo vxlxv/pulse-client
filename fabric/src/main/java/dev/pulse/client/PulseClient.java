@@ -15,6 +15,7 @@ import dev.pulse.client.modules.chat.ChatModules;
 import dev.pulse.client.modules.combat.CombatModules;
 import dev.pulse.client.modules.core.CoreModules;
 import dev.pulse.client.modules.cosmetics.CosmeticModules;
+import dev.pulse.client.modules.extra.ExtraModules;
 import dev.pulse.client.modules.gameplay.GameplayModules;
 import dev.pulse.client.modules.hosting.ServerHost;
 import dev.pulse.client.modules.hud.HudModules;
@@ -79,6 +80,7 @@ public final class PulseClient implements ClientModInitializer {
         HudModules.register(modules);
         InfoModules.register(modules);
         TrackModules.register(modules);
+        ExtraModules.register(modules);
         CombatModules.register(modules);
         CosmeticModules.register(modules);
         VisualModules.register(modules);
