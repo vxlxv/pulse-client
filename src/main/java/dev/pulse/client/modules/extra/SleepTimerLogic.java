@@ -1,5 +1,7 @@
 package dev.pulse.client.modules.extra;
 
+import java.util.Locale;
+
 final class SleepTimerLogic {
     private static final long DAY = 24000L;
     private static final long CLEAR_START = 12542L;
@@ -29,8 +31,8 @@ final class SleepTimerLogic {
 
     static String format(long ticks) {
         if (ticks <= 0) return "Now";
-        long seconds = Math.max(0, ticks / 20);
-        return (seconds / 60) + ":" + String.format("%02d", seconds % 60);
+        long seconds = (ticks + 19) / 20;
+        return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
     static boolean stopped(long firstTime, long currentTime, long elapsedMillis) {

@@ -1,5 +1,6 @@
 package dev.pulse.client.modules.extra;
 
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,7 +21,7 @@ final class HealthLogLogic {
 
     void update(float before, float after, long now, int limit, long retentionMillis) {
         float change = after - before;
-        if (Math.abs(change) >= 0.001f) entries.add(0, new Entry(change, now));
+        if (Math.abs(change) >= 0.05f) entries.add(0, new Entry(change, now));
         prune(now, limit, retentionMillis);
     }
 
@@ -32,8 +33,7 @@ final class HealthLogLogic {
     List<Entry> entries() { return entries; }
 
     static String format(float change) {
-        if (change == 0) return "0";
-        String value = String.format(java.util.Locale.ROOT, "%.1f", change);
+        String value = String.format(Locale.ROOT, "%.1f", change);
         if (value.endsWith(".0")) value = value.substring(0, value.length() - 2);
         return change > 0 ? "+" + value : value;
     }

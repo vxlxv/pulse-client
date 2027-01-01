@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 public final class GameInformation extends TextHudModule {
-    private final BooleanSetting mode = add(new BooleanSetting("gameMode", "Game mode", "Show the own game mode", true));
+    private final BooleanSetting mode = add(new BooleanSetting("gameMode", "Game mode", "Show your game mode", true));
     private final BooleanSetting difficulty = add(new BooleanSetting("difficulty", "Difficulty", "Show the world difficulty", true));
     private final BooleanSetting hardcore = add(new BooleanSetting("hardcore", "Hardcore", "Show whether the world is hardcore", true));
 
@@ -20,17 +20,17 @@ public final class GameInformation extends TextHudModule {
     @Override protected List<Line> lines(boolean preview) {
         List<Line> lines = new ArrayList<>(3);
         if (mode.on()) {
-            String value = preview ? "Survival" : mc.player == null ? "Unknown" : mc.player.gameMode().getShortDisplayName().getString();
-            lines.add(new Line("Mode", value));
+            String value = preview ? "Survival" : mc.player == null || mc.player.gameMode() == null ? "Unknown" : mc.player.gameMode().getShortDisplayName().getString();
+            lines.add(new Line("MODE", value));
         }
         if (difficulty.on()) {
             String value = preview ? "Normal" : mc.level == null ? "Unknown" : mc.level.getDifficulty().getDisplayName().getString();
-            lines.add(new Line("Difficulty", value.substring(0, 1).toUpperCase(Locale.ROOT) + value.substring(1)));
+            lines.add(new Line("DIFFICULTY", value.substring(0, 1).toUpperCase(Locale.ROOT) + value.substring(1)));
         }
         if (hardcore.on()) {
             String value = preview ? "No" : mc.level == null ? "Unknown"
                     : mc.level.getLevelData().isHardcore() ? "Yes" : "No";
-            lines.add(new Line("Hardcore", value));
+            lines.add(new Line("HARDCORE", value));
         }
         return lines;
     }

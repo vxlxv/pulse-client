@@ -1,5 +1,6 @@
 package dev.pulse.client.modules.extra;
 
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import dev.pulse.client.hud.TextHudModule;
 import dev.pulse.client.module.Category;
 import net.minecraft.util.MovingObjectPosition;
@@ -14,13 +15,14 @@ public final class HitAccuracy extends TextHudModule {
     private final HitAccuracyLogic accuracy = new HitAccuracyLogic();
 
     public HitAccuracy() {
-        super("hit_accuracy", "Hit Accuracy", "Hits as a percentage of left attack clicks", Category.HUD, "crosshair");
+        super("hit_accuracy", "Hit Accuracy", "How many of your attack clicks hit something. Mining does not count", Category.HUD, "crosshair");
     }
 
     @Override protected void onEnable() { accuracy.reset(); }
     @Override protected void onDisable() { accuracy.reset(); }
 
-    @SubscribeEvent public void onMouse(MouseEvent event) {
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public void onMouse(MouseEvent event) {
         if (!event.buttonstate || event.button != 0 || mc.currentScreen != null || mc.theWorld == null) return;
         if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK) return;
         accuracy.click();
@@ -31,10 +33,10 @@ public final class HitAccuracy extends TextHudModule {
     }
 
     @Override protected List<Line> lines(boolean preview) {
-        if (preview) return Collections.singletonList(new Line("Accuracy", "75%  3 / 4"));
-        if (accuracy.clicks() == 0) return Collections.singletonList(new Line("Accuracy", "-"));
+        if (preview) return Collections.singletonList(new Line("ACCURACY", "75%  3 / 4"));
+        if (accuracy.clicks() == 0) return Collections.singletonList(new Line("ACCURACY", "-"));
         String value = HitAccuracyLogic.percent(accuracy.hits(), accuracy.clicks()) + "%  "
                 + accuracy.hits() + " / " + accuracy.clicks();
-        return Collections.singletonList(new Line("Accuracy", value));
+        return Collections.singletonList(new Line("ACCURACY", value));
     }
 }

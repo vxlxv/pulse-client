@@ -13,7 +13,7 @@ public final class JumpCounter extends TextHudModule {
     private boolean wasGrounded;
 
     public JumpCounter() {
-        super("jump_counter", "Jump Counter", "Own jumps during this session", Category.HUD, "arrow-up");
+        super("jump_counter", "Jump Counter", "Your jumps in this session", Category.HUD, "arrow-up");
     }
 
     @Override protected void onEnable() {
@@ -33,7 +33,9 @@ public final class JumpCounter extends TextHudModule {
         wasGrounded = grounded;
     }
 
+    public int jumps() { return jumps; }
+
     @Override protected List<Line> lines(boolean preview) {
-        return Collections.singletonList(new Line("Jumps", preview ? "12" : String.valueOf(jumps)));
+        return Collections.singletonList(new Line("JUMPS", preview ? "12" : String.valueOf(jumps)));
     }
 }

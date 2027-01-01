@@ -12,10 +12,10 @@ public final class DaylightBar extends HudModule {
     private static final float HEIGHT = 18;
 
     public DaylightBar() {
-        super("daylight_bar", "Daylight Bar", "A marker across the full Minecraft day", Category.HUD, "sun");
+        super("daylight_bar", "Daylight Bar", "The whole Minecraft day as a bar, with the sun or moon where it is now", Category.HUD, "sun");
     }
 
-    @Override public boolean hasContent() { return mc.theWorld == null ? false : mc.thePlayer != null && mc.thePlayer.dimension == 0; }
+    @Override public boolean hasContent() { return mc.theWorld != null && mc.thePlayer != null && mc.thePlayer.dimension == 0; }
     @Override public float width(boolean preview) { return WIDTH; }
     @Override public float height(boolean preview) { return HEIGHT; }
 

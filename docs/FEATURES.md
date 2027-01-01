@@ -1,6 +1,6 @@
 # Features
 
-All 170 modules exist for Minecraft 1.8.9, 1.21.11 and the newest version (26.4.1). Where they differ is listed under [Differences on newer versions](#differences-on-newer-versions).
+All 200 modules exist for Minecraft 1.8.9, 1.21.11 and the newest version (26.4.1). Where they differ is listed under [Differences on newer versions](#differences-on-newer-versions).
 
 `[x]` implemented and tested in the game · `[/]` implemented, part of it not testable without a real server · `[!]` implemented, needs external access to be tested
 
@@ -248,6 +248,41 @@ The minigame displays read the English sidebar and chat wording used by Hypixel.
 | [x] | Portal Coordinates | Matching coordinates in the Nether or Overworld | Hidden while coordinates are hidden |
 | [x] | Enchantment Display | Enchantments of the held item | Curses are red on newer versions |
 | [x] | Countdown | Counts down to a notification; its key starts, pauses and resets it | |
+
+### New in 1.6
+
+| | Feature | What it does | Notes |
+|---|---|---|---|
+| [x] | Circle Guide | Shows which blocks form a circle around a centre you set with its key |  |
+| [x] | Build Grid | Lines on the ground every few blocks |  |
+| [x] | Mirror Guide | Marks the mirrored place of the block you look at |  |
+| [x] | Motion Trail | A ribbon of light behind you | Only you see it |
+| [x] | Landing Ring | A ring on the ground where you land | Only you see it |
+| [x] | Ambient Particles | Slow particles in the air around you | Only you see them |
+| [x] | Level Effect | Particles and a note for a new experience level | Only you see them |
+| [x] | Speed Lines | Lines at the edge of the picture while you move fast |  |
+| [x] | Color Filter | A light tint over the picture |  |
+| [x] | Hotbar Style | A frame around the selected slot and the key of each slot |  |
+| [x] | Watermark | The Pulse logo and your own text on the screen |  |
+| [x] | Inventory Full Alert | Tells you when no slot is free |  |
+| [x] | Low Stack Alert | Warns when the item in your hand runs out | Counts the whole inventory |
+| [x] | Night Alert | Tells you when night falls and ends |  |
+| [x] | Alarm Clock | Reminds you every day at a set time | While the game runs |
+| [/] | Background Mute | Lowers the sound while you use another window | Not covered by the game test |
+| [/] | Ping Alert | Warns when the connection stays slow for three seconds | Needs a real server to test |
+| [/] | Quick Message | Its key sends one message of your choice | Once per press. Not covered by the game test |
+| [x] | Chat Emotes | Turns codes such as :heart: into symbols while you type | Some servers block symbols |
+| [x] | Whisper Alert | Tells you about private messages | Knows the usual formats in English and German |
+| [x] | Hide Join Messages | Leaves out lines about players who join or leave | Knows the usual formats in English and German |
+| [x] | Notes | Up to four lines of your own text |  |
+| [x] | Sleep Timer | Time until you can sleep |  |
+| [x] | Daylight Bar | The Minecraft day as a bar with sun and moon | Overworld only |
+| [x] | Height Meter | Your height between the build limits, with the sea level | Hidden while coordinates are hidden |
+| [x] | Jump Counter | Your jumps in this session |  |
+| [x] | Hit Accuracy | How many attack clicks hit something | Mining does not count |
+| [x] | Health Log | The latest changes of your health |  |
+| [x] | Air Timer | Seconds until you run out of breath | Longer with Respiration on newer versions |
+| [x] | Game Information | Game mode and difficulty | Also hardcore on newer versions |
 
 ## Cosmetics (1.3)
 

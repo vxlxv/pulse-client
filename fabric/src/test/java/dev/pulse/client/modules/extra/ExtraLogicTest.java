@@ -24,7 +24,7 @@ class ExtraLogicTest {
     }
 
     @Test void jumpRecognitionRejectsAlternatives() {
-        assertTrue(JumpCounterLogic.shouldCount(true, false, 0.42, true, false, false, false));
+        assertTrue(JumpCounterLogic.shouldCount(true, false, 0.333, true, false, false, false));
         assertFalse(JumpCounterLogic.shouldCount(false, false, 0.42, true, false, false, false));
         assertFalse(JumpCounterLogic.shouldCount(true, false, 0.20, true, false, false, false));
         assertFalse(JumpCounterLogic.shouldCount(true, false, 0.42, false, false, false, false));

@@ -1,5 +1,6 @@
 package dev.pulse.client.smoke;
 
+import dev.pulse.client.modules.extra.JumpCounter;
 import dev.pulse.client.modules.chat.ChatCalculator;
 import dev.pulse.client.modules.hosting.ServerHost;
 import com.google.gson.JsonObject;
@@ -131,6 +132,7 @@ public final class SmokeTest {
                 planExtras();
                 planTrack();
                 planMore();
+                planDisplays();
                 planFeatures();
             }
             case "fight" -> {
@@ -306,6 +308,28 @@ public final class SmokeTest {
         step(5, () -> mc.setScreen(new HudEditorScreen(null)));
         shot("94-track-editor");
         step(5, () -> mc.setScreen(null));
+    }
+
+    private void planDisplays() {
+        String[] displays = {"notes", "sleep_timer", "daylight_bar", "height_meter", "jump_counter", "hit_accuracy", "health_log", "game_info"};
+        step(10, () -> {
+            only(displays);
+            PulseClient.modules().get("air_timer").setEnabled(true);
+            ((TextSetting) setting("notes", "line1")).set("Bring torches");
+        });
+        step(3, () -> mc.options.keyJump.setDown( true));
+        step(12, () -> mc.options.keyJump.setDown( false));
+        step(10, () -> onServer(player -> player.setHealth(15)));
+        step(5, () -> {
+            for (String id : displays) check(((HudModule) PulseClient.modules().get(id)).hasContent(), id + " shows nothing");
+            check(!((HudModule) PulseClient.modules().get("air_timer")).hasContent(), "air_timer shows on land");
+            check(((JumpCounter) PulseClient.modules().get("jump_counter")).jumps() == 1, "jump_counter counted " + ((JumpCounter) PulseClient.modules().get("jump_counter")).jumps());
+        });
+        shot("89-displays");
+        step(5, () -> mc.setScreen(new HudEditorScreen(null)));
+        shot("89-displays-editor");
+        step(5, () -> mc.setScreen(null));
+        step(5, () -> onServer(player -> player.setHealth(player.getMaxHealth())));
     }
 
     /** The modules of 1.6: messages, guides for building, effects and alerts. */

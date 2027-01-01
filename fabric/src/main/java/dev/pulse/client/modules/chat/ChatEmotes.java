@@ -13,7 +13,7 @@ public final class ChatEmotes extends Module {
     private static final String[][] EMOTES = {
         {":heart:", "\u2764"}, {":star:", "\u2605"}, {":smile:", "\u263a"}, {":sad:", "\u2639"}, {":skull:", "\u2620"}, {":sword:", "\u2694"},
         {":check:", "\u2714"}, {":x:", "\u2716"}, {":right:", "\u2192"}, {":left:", "\u2190"}, {":up:", "\u2191"}, {":down:", "\u2193"},
-        {":note:", "\u266b"}, {":sun:", "\u2600"}, {":snow:", "\u2744"}, {":flower:", "\u2740"}, {":crown:", "\u265b"}, {":shrug:", "\u00af\\_(\u30c4)_/\u00af"}
+        {":note:", "\u266b"}, {":sun:", "\u2600"}, {":snow:", "\u2744"}, {":flower:", "\u2740"}, {":crown:", "\u265b"}, {":shrug:", "\u00af\\_(-_-)_/\u00af"}
     };
 
     public ChatEmotes() {

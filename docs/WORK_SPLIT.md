@@ -34,6 +34,10 @@ GitHub Copilot wrote the website with its library ([brief](tasks/J-website.md)).
 
 GitHub Copilot wrote the nine tracking modules ([brief](tasks/K-track.md)), 9 of the 30 new modules. In review Claude corrected the spawn compass, which pointed the wrong way, the graphs, which showed old values again after 30 seconds, the play time, which counted the time a computer slept and could fail on a damaged file, the death counter, which counted time in the main menu, a countdown of zero, and colours that did not follow the accent. Claude wrote the other 21 modules, the shared accent colour and the icon.
 
+## 1.6
+
+GitHub Copilot wrote nine more displays ([brief](tasks/L-extra.md)), 9 of the 30 new modules. In review Claude corrected the jump counter, which never counted a jump, the hit accuracy, which ignored every miss on newer versions, the air timer, which showed in shallow water, and the health log, which took joining a world for a change. Claude wrote the other 21 modules.
+
 The delivered state of the Codex tasks is kept on the branches `codex/*`.
 
 ## Integration checklist, per task

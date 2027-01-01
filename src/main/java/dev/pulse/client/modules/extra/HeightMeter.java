@@ -1,5 +1,6 @@
 package dev.pulse.client.modules.extra;
 
+import java.util.Locale;
 import dev.pulse.client.hud.HudModule;
 import dev.pulse.client.module.Category;
 import dev.pulse.client.render.Colors;
@@ -9,7 +10,7 @@ import dev.pulse.client.service.Privacy;
 
 public final class HeightMeter extends HudModule {
     public HeightMeter() {
-        super("height_meter", "Height Meter", "Your height against the dimension build limits", Category.HUD, "mountain");
+        super("height_meter", "Height Meter", "Your height between the lowest and highest place you can build, with the sea level", Category.HUD, "mountain");
     }
 
     @Override public boolean hasContent() {
@@ -25,12 +26,13 @@ public final class HeightMeter extends HudModule {
         double fraction = HeightScaleLogic.fraction(height, lowest, highest);
         Render2D.rounded(6, 6, 4, 78, 2, 0x80000000);
         Render2D.rounded(6, 84 - (float) (78 * fraction), 4, (float) (78 * fraction), 2, Theme.primary());
-        Render2D.line(6, 84 - 78 * 63f / Math.max(1, highest - lowest), 26, 84 - 78 * 63f / Math.max(1, highest - lowest),
+        Render2D.line(6, 84 - 78 * 63f / Math.max(1, highest - lowest), 13, 84 - 78 * 63f / Math.max(1, highest - lowest),
                 1, Colors.alpha(Theme.secondary(), 0.9));
         float y = 84 - (float) (78 * fraction);
         Render2D.circle(8, y, 3, Theme.secondary());
-        text(String.format(java.util.Locale.ROOT, "%.0f", height), 14, y - 5, textColor.argb());
-        text(String.valueOf(highest), 14, 2, Theme.TEXT_MUTED);
-        text(String.valueOf(lowest), 14, 78, Theme.TEXT_MUTED);
+        text(String.format(Locale.ROOT, "%.0f", Math.floor(height)), 14, y - 5, textColor.argb());
+        // Near a limit the own height takes its place.
+        if (y > 16) text(String.valueOf(highest), 14, 2, Theme.TEXT_MUTED);
+        if (y < 72) text(String.valueOf(lowest), 14, 78, Theme.TEXT_MUTED);
     }
 }

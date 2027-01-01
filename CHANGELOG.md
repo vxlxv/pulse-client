@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0 (2027-01-01)
+
+- **30 new modules**, 200 in total, for all three Minecraft versions
+  - For building: circle guide, grid and mirror guide
+  - Effects only you see: motion trail, landing ring, ambient particles, level effect, speed lines and colour filter
+  - Displays: notes, sleep timer, daylight bar, height meter, jump counter, hit accuracy, health log, air timer, game information and watermark
+  - Alerts: private messages, full inventory, low stack, nightfall, slow connection and an alarm clock
+  - Chat: emotes such as :heart:, a quick message on a key, and no more join messages
+  - Also a hotbar style with the key of each slot, and quieter sound while you use another window
+
 ## 1.5.0 (2026-12-31)
 
 - **30 new modules**, 170 in total, for all three Minecraft versions: ruler, breadcrumbs, light overlay, item labels, particle aura, kill effect, rarity colours, durability numbers, night light, cinema bars, chat calculator, mentions, play time, CPS and speed graphs, spawn compass, countdown and more. All are listed in docs/FEATURES.md

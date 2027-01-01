@@ -1,5 +1,6 @@
 package dev.pulse.client.modules.extra;
 
+import net.minecraft.block.material.Material;
 import dev.pulse.client.hud.HudModule;
 import dev.pulse.client.module.Category;
 import dev.pulse.client.render.Render2D;
@@ -13,8 +14,9 @@ public final class AirTimer extends HudModule {
 
     @Override public boolean hasContent() {
         if (mc.thePlayer == null || mc.theWorld == null) return false;
+        if (mc.thePlayer.capabilities.disableDamage) return false;
         boolean breathing = mc.thePlayer.isPotionActive(Potion.waterBreathing);
-        return !AirTimerLogic.shouldHide(mc.thePlayer.isInWater(), mc.thePlayer.getAir(), 300, breathing);
+        return !AirTimerLogic.shouldHide(mc.thePlayer.isInsideOfMaterial(Material.water), mc.thePlayer.getAir(), 300, breathing);
     }
     @Override public float width(boolean preview) { return 96; }
     @Override public float height(boolean preview) { return 24; }

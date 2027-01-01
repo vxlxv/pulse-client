@@ -1,5 +1,6 @@
 package dev.pulse.client.smoke;
 
+import dev.pulse.client.modules.extra.JumpCounter;
 import java.util.function.BooleanSupplier;
 import dev.pulse.client.mixin.chat.GuiChatAccessor;
 import dev.pulse.client.modules.chat.ChatCalculator;
@@ -242,6 +243,7 @@ public final class SmokeTest {
         planExtras();
         planTrack();
         planMore();
+        planDisplays();
         // Ends with every module switched on, as the check below expects.
         planScene();
         step(20, () -> PulseClient.config().saveNow());
@@ -624,8 +626,31 @@ public final class SmokeTest {
         step(5, () -> mc.displayGuiScreen(null));
     }
 
+    private void planDisplays() {
+        String[] displays = {"notes", "sleep_timer", "daylight_bar", "height_meter", "jump_counter", "hit_accuracy", "health_log", "game_info"};
+        step(10, () -> {
+            only(displays);
+            PulseClient.modules().get("air_timer").setEnabled(true);
+            ((TextSetting) setting("notes", "line1")).set("Bring torches");
+        });
+        step(3, () -> KeyBinding.setKeyBindState(mc.gameSettings.keyBindJump.getKeyCode(), true));
+        step(12, () -> KeyBinding.setKeyBindState(mc.gameSettings.keyBindJump.getKeyCode(), false));
+        step(10, () -> onServer(player -> player.setHealth(15)));
+        step(5, () -> {
+            for (String id : displays) check(((HudModule) PulseClient.modules().get(id)).hasContent(), id + " shows nothing");
+            check(!((HudModule) PulseClient.modules().get("air_timer")).hasContent(), "air_timer shows on land");
+            check(((JumpCounter) PulseClient.modules().get("jump_counter")).jumps() == 1, "jump_counter counted " + ((JumpCounter) PulseClient.modules().get("jump_counter")).jumps());
+        });
+        shot("89-displays");
+        step(5, () -> mc.displayGuiScreen(new HudEditorScreen(null)));
+        shot("89-displays-editor");
+        step(5, () -> mc.displayGuiScreen(null));
+        step(5, () -> onServer(player -> player.setHealth(player.getMaxHealth())));
+    }
+
     /** The modules of 1.6: messages, guides for building, effects and alerts. */
     private void planMore() {
+        List<ItemStack> kept = new ArrayList<>();
         step(8, () -> {
             only("whisper_alert", "hide_join_messages", "chat_emotes");
             mc.ingameGUI.getChatGUI().clearChatMessages();
@@ -667,14 +692,15 @@ public final class SmokeTest {
             only("inventory_full_alert", "low_stack_alert", "night_alert");
             onServer(player -> {
                 player.worldObj.setWorldTime(12530);
+                kept.addAll(Arrays.asList(player.inventory.mainInventory));
                 for (int i = 0; i < 36; i++) player.inventory.mainInventory[i] = new ItemStack(Blocks.cobblestone, 64);
                 player.inventory.mainInventory[player.inventory.currentItem] = new ItemStack(Blocks.torch, 9);
             });
         });
-        step(15, () -> onServer(player -> player.inventory.mainInventory[player.inventory.currentItem] = new ItemStack(Blocks.torch, 8)));
+        step(45, () -> onServer(player -> player.inventory.mainInventory[player.inventory.currentItem] = new ItemStack(Blocks.torch, 8)));
         shot("88-alerts");
         step(5, () -> onServer(player -> {
-            player.inventory.clear();
+            for (int i = 0; i < 36; i++) player.inventory.mainInventory[i] = kept.get(i);
             player.worldObj.setWorldTime(6000);
         }));
     }

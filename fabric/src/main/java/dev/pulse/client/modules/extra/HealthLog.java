@@ -14,6 +14,8 @@ import java.util.List;
 public final class HealthLog extends TextHudModule {
     private final NumberSetting entries = add(new NumberSetting("entries", "Entries", "Newest health changes shown", 5, 3, 8, 1));
     private final NumberSetting seconds = add(new NumberSetting("seconds", "Disappear after", "Time before a change disappears", 15, 5, 60, 1, " s"));
+    private static final int SETTLING = 20;
+
     private final HealthLogLogic health = new HealthLogLogic();
     private ClientLevel lastWorld;
     private float lastTotal = -1;
@@ -39,7 +41,8 @@ public final class HealthLog extends TextHudModule {
             wasAlive = false;
             return;
         }
-        if (lastWorld != mc.level) {
+        // The real health arrives shortly after joining or respawning; that is no change.
+        if (lastWorld != mc.level || mc.player.tickCount < SETTLING) {
             lastWorld = mc.level;
             lastTotal = total();
             health.reset();

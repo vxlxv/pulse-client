@@ -42,10 +42,10 @@ public final class SleepTimer extends TextHudModule {
     }
 
     @Override protected List<Line> lines(boolean preview) {
-        if (preview) return Collections.singletonList(new Line("Sleep", "3:20"));
+        if (preview) return Collections.singletonList(new Line("SLEEP", "3:20"));
         if (!hasContent()) return Collections.emptyList();
         long time = mc.theWorld.getWorldTime();
         long ticks = SleepTimerLogic.ticksUntil(time, mc.theWorld.isRaining(), mc.theWorld.isThundering());
-        return Collections.singletonList(new Line("Sleep", SleepTimerLogic.format(ticks)));
+        return Collections.singletonList(new Line("SLEEP", SleepTimerLogic.format(ticks)));
     }
 }

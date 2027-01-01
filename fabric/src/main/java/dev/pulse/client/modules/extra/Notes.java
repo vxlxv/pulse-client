@@ -17,23 +17,17 @@ public final class Notes extends TextHudModule {
         super("notes", "Notes", "Up to four lines of text you choose", Category.HUD, "notebook-pen");
     }
 
-    @Override public boolean hasContent() { return super.hasContent(); }
-
     @Override protected List<Line> lines(boolean preview) {
         List<Line> lines = new ArrayList<>(4);
-        if (preview) {
-            lines.add(new Line("", "Sample note"));
-            lines.add(new Line("", "Second line"));
-            return lines;
-        }
         add(lines, line1.get());
         add(lines, line2.get());
         add(lines, line3.get());
         add(lines, line4.get());
+        if (preview && lines.isEmpty()) lines.add(new Line("", "Your note"));
         return lines;
     }
 
     private static void add(List<Line> lines, String text) {
-        if (text != null && !text.trim().isEmpty()) lines.add(new Line("", text));
+        if (!text.trim().isEmpty()) lines.add(new Line("", text));
     }
 }

@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 
 public final class GameInformation extends TextHudModule {
-    private final BooleanSetting mode = add(new BooleanSetting("gameMode", "Game mode", "Show the own game mode", true));
+    private final BooleanSetting mode = add(new BooleanSetting("gameMode", "Game mode", "Show your game mode", true));
     private final BooleanSetting difficulty = add(new BooleanSetting("difficulty", "Difficulty", "Show the world difficulty", true));
 
     public GameInformation() {
@@ -23,12 +23,12 @@ public final class GameInformation extends TextHudModule {
             String value = preview ? "Survival" : mc.playerController == null ? "Unknown"
                     : mc.playerController.getCurrentGameType().getName();
             value = value.substring(0, 1).toUpperCase(Locale.ROOT) + value.substring(1);
-            lines.add(new Line("Mode", value));
+            lines.add(new Line("MODE", value));
         }
         if (difficulty.on()) {
             String value = preview ? "Normal" : mc.theWorld == null ? "Unknown"
                     : difficultyName(mc.theWorld.getDifficulty());
-            lines.add(new Line("Difficulty", value));
+            lines.add(new Line("DIFFICULTY", value));
         }
         return lines;
     }
