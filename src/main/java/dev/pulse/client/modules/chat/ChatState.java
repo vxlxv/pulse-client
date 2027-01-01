@@ -28,6 +28,8 @@ public final class ChatState {
     static CompactChat compact;
     static ChatWordFilter words;
     static ChatMentions mentions;
+    static WhisperAlert whispers;
+    static HideJoinMessages joins;
 
     private ChatState() { }
 
@@ -42,7 +44,7 @@ public final class ChatState {
     public static List<IChatComponent> layout(IChatComponent message, int width, FontRenderer font) {
         String plain = plain(message);
         if (ARRIVAL.putIfAbsent(message, System.currentTimeMillis()) == null) arrived(message, plain);
-        if (words.isEnabled() && words.hides(plain)) return Collections.emptyList();
+        if (words.isEnabled() && words.hides(plain) || joins.hides(plain)) return Collections.emptyList();
         if (tabs.isEnabled() && !tabs.accepts(plain) || search.isEnabled() && !search.accepts(plain)) return Collections.emptyList();
         IChatComponent shown = message;
         boolean marked = mentions.marks(plain);
@@ -64,6 +66,7 @@ public final class ChatState {
     /** A message arrived for the first time: announces mentions and takes the place of an equal one just before it. */
     private static void arrived(IChatComponent message, String plain) {
         mentions.arrived(plain);
+        whispers.arrived(plain);
         if (!compact.isEnabled()) return;
         int count = compact.arrived(plain, System.currentTimeMillis());
         GuiNewChatAccessor chat = (GuiNewChatAccessor) Minecraft.getMinecraft().ingameGUI.getChatGUI();

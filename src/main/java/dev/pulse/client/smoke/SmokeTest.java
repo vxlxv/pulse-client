@@ -1,6 +1,7 @@
 package dev.pulse.client.smoke;
 
 import java.util.function.BooleanSupplier;
+import dev.pulse.client.mixin.chat.GuiChatAccessor;
 import dev.pulse.client.modules.chat.ChatCalculator;
 import dev.pulse.client.modules.hosting.ServerHost;
 import com.google.gson.JsonObject;
@@ -240,6 +241,7 @@ public final class SmokeTest {
         planMinigames();
         planExtras();
         planTrack();
+        planMore();
         // Ends with every module switched on, as the check below expects.
         planScene();
         step(20, () -> PulseClient.config().saveNow());
@@ -621,6 +623,63 @@ public final class SmokeTest {
         shot("94-track-editor");
         step(5, () -> mc.displayGuiScreen(null));
     }
+
+    /** The modules of 1.6: messages, guides for building, effects and alerts. */
+    private void planMore() {
+        step(8, () -> {
+            only("whisper_alert", "hide_join_messages", "chat_emotes");
+            mc.ingameGUI.getChatGUI().clearChatMessages();
+            chat("Alex joined the game");
+            chat("Alex whispers to you: hello");
+            mc.displayGuiScreen(new GuiChat("I :heart: Pulse :star: :shrug:"));
+        });
+        shot("85-messages");
+        step(5, () -> {
+            check(((GuiNewChatAccessor) mc.ingameGUI.getChatGUI()).pulse$drawn().size() == 1, "hide_join_messages leaves " + ((GuiNewChatAccessor) mc.ingameGUI.getChatGUI()).pulse$drawn().size() + " lines");
+            check(typed().startsWith("I \u2764 Pulse \u2605"), "chat_emotes wrote " + typed());
+            mc.displayGuiScreen(null);
+            only("circle_guide", "build_grid", "mirror_guide", "motion_trail", "landing_ring");
+            turn(200, 50);
+        });
+        step(5, () -> {
+            PulseClient.modules().get("circle_guide").onBindPressed();
+            PulseClient.modules().get("mirror_guide").onBindPressed();
+            turn(215, 40);
+        });
+        shot("86-guides");
+        step(6, () -> {
+            mc.gameSettings.thirdPersonView = 1;
+            ((NumberSetting) setting("landing_ring", "minimum")).set(0.5);
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), true);
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindJump.getKeyCode(), true);
+        });
+        step(9, () -> KeyBinding.setKeyBindState(mc.gameSettings.keyBindJump.getKeyCode(), false));
+        shot("86-trail");
+        step(5, () -> {
+            mc.gameSettings.thirdPersonView = 0;
+            only("speed_lines", "color_filter", "hotbar_style", "watermark", "ambient_particles", "level_effect");
+            ((NumberSetting) setting("speed_lines", "from")).set(3.0);
+        });
+        step(8, () -> onServer(player -> player.addExperienceLevel(1)));
+        shot("87-effects");
+        step(5, () -> {
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), false);
+            only("inventory_full_alert", "low_stack_alert", "night_alert");
+            onServer(player -> {
+                player.worldObj.setWorldTime(12530);
+                for (int i = 0; i < 36; i++) player.inventory.mainInventory[i] = new ItemStack(Blocks.cobblestone, 64);
+                player.inventory.mainInventory[player.inventory.currentItem] = new ItemStack(Blocks.torch, 9);
+            });
+        });
+        step(15, () -> onServer(player -> player.inventory.mainInventory[player.inventory.currentItem] = new ItemStack(Blocks.torch, 8)));
+        shot("88-alerts");
+        step(5, () -> onServer(player -> {
+            player.inventory.clear();
+            player.worldObj.setWorldTime(6000);
+        }));
+    }
+
+    private String typed() { return ((GuiChatAccessor) mc.currentScreen).pulse$input().getText(); }
 
     /** The modules of 1.5: chat, markings in the world, particles and picture overlays. */
     private void planExtras() {

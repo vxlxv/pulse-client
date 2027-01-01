@@ -37,6 +37,8 @@ import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -128,6 +130,7 @@ public final class SmokeTest {
                 planScene();
                 planExtras();
                 planTrack();
+                planMore();
                 planFeatures();
             }
             case "fight" -> {
@@ -303,6 +306,66 @@ public final class SmokeTest {
         step(5, () -> mc.setScreen(new HudEditorScreen(null)));
         shot("94-track-editor");
         step(5, () -> mc.setScreen(null));
+    }
+
+    /** The modules of 1.6: messages, guides for building, effects and alerts. */
+    private void planMore() {
+        step(8, () -> {
+            only("whisper_alert", "hide_join_messages", "chat_emotes");
+            mc.gui.getChat().clearMessages(true);
+            chat("Alex joined the game");
+            chat("Alex whispers to you: hello");
+            mc.setScreen(new ChatScreen("I :heart: Pulse :star: :shrug:", false));
+        });
+        shot("85-messages");
+        step(5, () -> {
+            check(((ChatComponentAccessor) mc.gui.getChat()).pulse$drawn().size() == 1, "hide_join_messages leaves " + ((ChatComponentAccessor) mc.gui.getChat()).pulse$drawn().size() + " lines");
+            check(typed().startsWith("I \u2764 Pulse \u2605"), "chat_emotes wrote " + typed());
+            mc.setScreen(null);
+            only("circle_guide", "build_grid", "mirror_guide", "motion_trail", "landing_ring");
+            turn(200, 50);
+        });
+        step(5, () -> {
+            PulseClient.modules().get("circle_guide").onBindPressed();
+            PulseClient.modules().get("mirror_guide").onBindPressed();
+            turn(215, 40);
+        });
+        shot("86-guides");
+        step(6, () -> {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            ((NumberSetting) setting("landing_ring", "minimum")).set(0.5);
+            mc.options.keyUp.setDown( true);
+            mc.options.keyJump.setDown( true);
+        });
+        step(9, () -> mc.options.keyJump.setDown( false));
+        shot("86-trail");
+        step(5, () -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            only("speed_lines", "color_filter", "hotbar_style", "watermark", "ambient_particles", "level_effect");
+            ((NumberSetting) setting("speed_lines", "from")).set(3.0);
+        });
+        step(8, () -> onServer(player -> player.giveExperienceLevels(1)));
+        shot("87-effects");
+        step(5, () -> {
+            mc.options.keyUp.setDown( false);
+            only("inventory_full_alert", "low_stack_alert", "night_alert");
+            onServer(player -> {
+                SmokeGame.time(player, 12530);
+                for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+                player.getInventory().setItem(player.getInventory().getSelectedSlot(), new ItemStack(Items.TORCH, 9));
+            });
+        });
+        step(15, () -> onServer(player -> player.getInventory().setItem(player.getInventory().getSelectedSlot(), new ItemStack(Items.TORCH, 8))));
+        shot("88-alerts");
+        step(5, () -> onServer(player -> {
+            player.getInventory().clearContent();
+            SmokeGame.time(player, 6000);
+        }));
+    }
+
+    private String typed() {
+        for (GuiEventListener child : mc.screen.children()) if (child instanceof EditBox input) return input.getValue();
+        return "";
     }
 
     /** The modules of 1.5: chat, markings in the world, particles and picture overlays. */

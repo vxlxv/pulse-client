@@ -52,7 +52,7 @@ public final class Ruler extends Module {
     }
 
     /** The block under the crosshair, or null. */
-    private static int[] target() {
+    static int[] target() {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) return null;
         BlockPos position = mc.objectMouseOver.getBlockPos();

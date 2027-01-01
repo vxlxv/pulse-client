@@ -23,6 +23,7 @@ public final class GameplayModules {
         modules.register(packs);
         modules.register(servers);
         modules.register(new CopyCoordinates());
+        modules.register(new QuickMessage());
         PulseClient.pages().add(new WaypointsPage(waypoints));
         PulseClient.pages().add(new ScreenshotsPage(screenshots));
         PulseClient.pages().add(new PacksPage(packs));

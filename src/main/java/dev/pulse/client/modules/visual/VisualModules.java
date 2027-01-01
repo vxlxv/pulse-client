@@ -31,5 +31,9 @@ public final class VisualModules {
         modules.register(new NightLight());
         modules.register(new CinemaBars());
         modules.register(new PhotoGrid());
+        modules.register(new SpeedLines());
+        modules.register(new ColorFilter());
+        modules.register(new HotbarStyle());
+        modules.register(new Watermark());
     }
 }

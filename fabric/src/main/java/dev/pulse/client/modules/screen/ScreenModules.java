@@ -26,5 +26,11 @@ public final class ScreenModules {
         modules.register(new HungerAlert());
         modules.register(new BreakReminder());
         modules.register(new IdleSaver());
+        modules.register(new InventoryFullAlert());
+        modules.register(new LowStackAlert());
+        modules.register(new NightAlert());
+        modules.register(new AlarmClock());
+        modules.register(new BackgroundMute());
+        modules.register(new PingAlert());
     }
 }

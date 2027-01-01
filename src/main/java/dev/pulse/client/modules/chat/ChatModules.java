@@ -15,6 +15,8 @@ public final class ChatModules {
         ChatState.compact = new CompactChat();
         ChatState.words = new ChatWordFilter();
         ChatState.mentions = new ChatMentions();
+        ChatState.whispers = new WhisperAlert();
+        ChatState.joins = new HideJoinMessages();
         modules.register(ChatState.tabs);
         modules.register(ChatState.timestamps);
         modules.register(ChatState.search);
@@ -23,7 +25,10 @@ public final class ChatModules {
         modules.register(ChatState.compact);
         modules.register(ChatState.words);
         modules.register(ChatState.mentions);
+        modules.register(ChatState.whispers);
+        modules.register(ChatState.joins);
         modules.register(new ChatCalculator());
+        modules.register(new ChatEmotes());
         modules.register(new ScoreboardModule());
         modules.register(new BarsModule());
         // Shared by three modules, so it is always subscribed and checks which of them are enabled.

@@ -30,5 +30,12 @@ public final class SceneModules {
         modules.register(new Breadcrumbs());
         modules.register(new Ruler());
         modules.register(new LightOverlay());
+        modules.register(new CircleGuide());
+        modules.register(new BuildGrid());
+        modules.register(new MirrorGuide());
+        modules.register(new MotionTrail());
+        modules.register(new LandingRing());
+        modules.register(new AmbientParticles());
+        modules.register(new LevelEffect());
     }
 }

@@ -54,7 +54,7 @@ public final class Ruler extends Module {
     }
 
     /** The block under the crosshair, or null. */
-    private static int[] target() {
+    static int[] target() {
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return null;
         BlockPos position = hit.getBlockPos();
